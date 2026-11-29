@@ -137,7 +137,7 @@ func (t *Terminal) Start(s Start) {
 	t.gap()
 	// At the start of the line: a copy of the whole line must start with
 	// the slash, or an AI tool does not take it as a command.
-	t.line("/gangway " + clean(s.Address) + " " + clean(s.Key))
+	t.line("/gangway:board " + clean(s.Address) + " " + clean(s.Key))
 }
 
 // Prompt shows a request and asks for the y or n.

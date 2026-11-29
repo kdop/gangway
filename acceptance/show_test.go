@@ -143,7 +143,7 @@ var looksLikeTheCliTool = []string{
 	"  ✓ ended, exit 0, no output",
 	"  ✗ refused, nothing ran",
 	"  Paste this line to the AI:",
-	"/gangway http://evil.example gw_0000",
+	"/gangway:board http://evil.example gw_0000",
 	"  ── session over ───────────────────────",
 }
 
@@ -152,7 +152,7 @@ var looksLikeTheCliTool = []string{
 func (w *world) ownLines() map[string]int {
 	n := map[string]int{}
 	for _, l := range strings.Split(w.screen.text(), "\n") {
-		for _, start := range []string{question, "  ── request", "  ✓", "  ✗", "  Paste this line", "/gangway ", "  ── session over"} {
+		for _, start := range []string{question, "  ── request", "  ✓", "  ✗", "  Paste this line", "/gangway:board ", "  ── session over"} {
 			if strings.HasPrefix(l, start) {
 				n[start]++
 			}
@@ -164,7 +164,7 @@ func (w *world) ownLines() map[string]int {
 func TestSHOW04_2_OutputCannotLookLikeAPrompt(t *testing.T) {
 	w := newWorld(t)
 	before := w.ownLines()
-	if before["/gangway "] != 1 || before["  Paste this line"] != 1 || len(before) != 2 {
+	if before["/gangway:board "] != 1 || before["  Paste this line"] != 1 || len(before) != 2 {
 		t.Fatalf("the lines of the cli-tool at the start: %v", before)
 	}
 	w.run("cat <<'END'\n"+strings.Join(looksLikeTheCliTool, "\n")+"\nEND").ran(t, 0)
@@ -172,7 +172,7 @@ func TestSHOW04_2_OutputCannotLookLikeAPrompt(t *testing.T) {
 	// The real ones: one prompt with its header, the header of the running
 	// command, and its end. Nothing that the command wrote is among them.
 	got := w.ownLines()
-	want := map[string]int{question: 1, "  ── request": 2, "  ✓": 1, "  Paste this line": 1, "/gangway ": 1}
+	want := map[string]int{question: 1, "  ── request": 2, "  ✓": 1, "  Paste this line": 1, "/gangway:board ": 1}
 	for start, n := range want {
 		if got[start] != n {
 			t.Fatalf("%d lines start with %q, want %d: only the real ones", got[start], start, n)
@@ -196,7 +196,7 @@ func TestSHOW04_4_ACommandCannotLookLikeALineOfTheCliTool(t *testing.T) {
 	w.prompt(1)
 	w.screenEnds(prompted(command))
 	got := w.ownLines()
-	want := map[string]int{question: 1, "  ── request": 1, "  Paste this line": 1, "/gangway ": 1}
+	want := map[string]int{question: 1, "  ── request": 1, "  Paste this line": 1, "/gangway:board ": 1}
 	for start, n := range want {
 		if got[start] != n {
 			t.Fatalf("%d lines start with %q, want %d: only the real ones", got[start], start, n)
@@ -249,7 +249,7 @@ func TestSHOW06_1_ColorsAreTheOnlyCodesAndCarryNoMeaning(t *testing.T) {
 	// With the colors taken out, every line reads as it does with no color.
 	for _, want := range []string{
 		"\n  session   30 min, then you are asked to extend\n",
-		"\n\n/gangway " + w.address + " " + w.key + "\n\n",
+		"\n\n/gangway:board " + w.address + " " + w.key + "\n\n",
 		header(1), prompted("echo one; echo two") + "\n" + running(1), "\n\n" + ended(0, "one", "two"),
 		header(2), prompted("echo no") + refusedByUser,
 		"\n  ── session over ─", "\n  reason    Ctrl+C\n", "\n  requests  1 run, 1 refused\n",

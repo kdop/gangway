@@ -165,7 +165,7 @@ func (s *Session) KeyHash() string { return messages.KeyHash(s.key) }
 
 // PasteLine is the line the user gives to the AI, in the form of docs/ux.md.
 func (s *Session) PasteLine() string {
-	return "/gangway " + s.address + " " + s.key
+	return "/gangway:board " + s.address + " " + s.key
 }
 
 // State tells where the session stands.

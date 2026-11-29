@@ -231,7 +231,7 @@ func refusedAdminFile(t *testing.T, text string, prepare func(w *world), words .
 	for _, word := range append(words, w.adminFile()) {
 		w.shows(word)
 	}
-	if strings.Contains(w.screen.text(), "/gangway ") {
+	if strings.Contains(w.screen.text(), "/gangway:board ") {
 		t.Fatal("a paste line was shown")
 	}
 	// The controller was not asked for a session: the first one is still

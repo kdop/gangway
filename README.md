@@ -34,7 +34,7 @@ $ gangway
 
   Paste this line to the AI:
 
-/gangway https://controller.example gw_4f9c…
+/gangway:board https://controller.example gw_4f9c…
 ```
 
 From then on, each command the AI wants is shown to you first:
@@ -112,11 +112,11 @@ In terminal 2:
 gangway --local
 ```
 
-It prints a line such as `/gangway http://127.0.0.1:8642 gw_4f9c…`.
+It prints a line such as `/gangway:board http://127.0.0.1:8642 gw_4f9c…`.
 
 **4. Send a command**
 
-Paste the line to an AI that has the skill in `skill/gangway/`. Or send a command by hand, from a third terminal.
+Paste the line to an AI that has the skill: see [Give the AI the skill](#give-the-ai-the-skill). Or send a command by hand, from a third terminal.
 
 Set the address and the key from the printed line:
 
@@ -189,7 +189,7 @@ For another length than 30 minutes: `gangway --length 45m`.
 
 **4. Paste the line to the AI**
 
-Paste the line it prints to an AI that has the skill in `skill/gangway/`. In Claude Code, copy that folder to `~/.claude/skills/`.
+Paste the line it prints to an AI that has the skill: see [Give the AI the skill](#give-the-ai-the-skill).
 
 A Tailscale that is already on the machine is left alone.
 
@@ -236,6 +236,18 @@ server {
 The block has no HTTPS lines yet. Add your own, or let `certbot --nginx` add them.
 
 The hosts do not go through any of this. They reach the controller over Tailscale.
+
+## Give the AI the skill
+
+In Claude Code, once:
+
+```
+/plugin install gangway --marketplace kdop/gangway
+```
+
+The skill is then `/gangway:board`, which is how the paste line starts. So a pasted line runs the skill at once.
+
+To get a newer skill later: `/plugin marketplace update gangway`.
 
 ## More on installing
 
@@ -302,6 +314,13 @@ The controller, with its stored key and its Tailscale identity:
 ```
 rm ~/.local/bin/gangway-controller
 rm -r ~/.config/gangway-controller ~/.local/state/gangway-controller
+```
+
+The skill, in Claude Code:
+
+```
+/plugin uninstall gangway@gangway
+/plugin marketplace remove gangway
 ```
 
 ## Known limits

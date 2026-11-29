@@ -1,6 +1,6 @@
 ---
-name: gangway
-description: Run commands on a remote host through Gangway, where a person at the host approves each command. Use when the user pastes a line that starts with "/gangway", or a line that holds a controller address and a key that starts with "gw_".
+name: board
+description: Run commands on a remote host through Gangway, where a person at the host approves each command. Use when the user pastes a line that starts with "/gangway:board", or a line that holds a controller address and a key that starts with "gw_".
 ---
 
 # Gangway
@@ -10,10 +10,10 @@ Gangway lets you run commands on a remote host. A person sits at that host. Each
 The user starts a session on the host and pastes one line to you:
 
 ```
-/gangway <controller address> <session key>
+/gangway:board <controller address> <session key>
 ```
 
-For example: `/gangway http://127.0.0.1:8642 gw_4f9c…`
+For example: `/gangway:board http://127.0.0.1:8642 gw_4f9c…`
 
 ## Start
 

@@ -523,7 +523,7 @@ func TestUNITLOOP11_CancelFindsTheRequestWhereverItIs(t *testing.T) {
 func TestUNITLOOP12_BeginShowsThePasteLine(t *testing.T) {
 	w := live(t)
 	w.l.Begin()
-	line := "\n/gangway " + w.l.session.Address() + " " + w.l.session.Key() + "\n"
+	line := "\n/gangway:board " + w.l.session.Address() + " " + w.l.session.Key() + "\n"
 	if !strings.Contains(w.screen.String(), line) {
 		t.Fatalf("the screen shows %q, want the paste line", w.screen.String())
 	}
@@ -1121,7 +1121,7 @@ func TestUNITLOOP32_TheStartAndTheEndOfASessionOnTheScreen(t *testing.T) {
 		"  host      build-box�[2J\n" +
 		"  session   30 min, then you are asked to extend\n" +
 		"  network   connected over Tailscale\n" +
-		"\n  Paste this line to the AI:\n\n/gangway " + w.l.session.Address() + " " + w.l.session.Key() + "\n"
+		"\n  Paste this line to the AI:\n\n/gangway:board " + w.l.session.Address() + " " + w.l.session.Key() + "\n"
 	if w.screen.String() != start {
 		t.Fatalf("the start shows:\n%s\nwant:\n%s", w.screen.String(), start)
 	}

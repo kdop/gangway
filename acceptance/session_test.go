@@ -283,9 +283,9 @@ func TestKEY03_1_TheKeyDiesWithTheSession(t *testing.T) {
 
 func TestKEY04_1_ThePasteLineHasItsForm(t *testing.T) {
 	w := newWorld(t)
-	form := regexp.MustCompile(`(?m)^/gangway http://127\.0\.0\.1:\d+ gw_[0-9a-f]{64}$`)
+	form := regexp.MustCompile(`(?m)^/gangway:board http://127\.0\.0\.1:\d+ gw_[0-9a-f]{64}$`)
 	if !form.MatchString(w.screen.text()) {
-		t.Fatal("no line of the form /gangway <address> gw_<key>")
+		t.Fatal("no line of the form /gangway:board <address> gw_<key>")
 	}
 }
 
@@ -293,7 +293,7 @@ func TestKEY04_2_ThePasteLineWorks(t *testing.T) {
 	w := newWorld(t)
 	var address, key string
 	for _, l := range strings.Split(w.screen.text(), "\n") {
-		if f := strings.Fields(l); len(f) == 3 && f[0] == "/gangway" {
+		if f := strings.Fields(l); len(f) == 3 && f[0] == "/gangway:board" {
 			address, key = f[1], f[2]
 		}
 	}

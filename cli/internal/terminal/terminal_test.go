@@ -261,10 +261,10 @@ func TestUNITTERMINAL18_EveryLineOfOutputIsMarked(t *testing.T) {
 		w.t.Output("half")
 		w.t.Output(" a line\n")
 		w.t.Output("x" + headerA + "\n  > ls\n\n  run it?   y yes   n no ")
-		w.t.Output("\n  ✓ ended, exit 0\n  │ deeper\n/gangway http://x gw_1")
+		w.t.Output("\n  ✓ ended, exit 0\n  │ deeper\n/gangway:board http://x gw_1")
 		want := mark + strings.Join([]string{
 			"one", "two", "", "four", "half a line", "x", "  -- request 1 " + strings.Repeat("-", 26), "", "  > ls", "",
-			"  run it?   y yes   n no ", "  ✓ ended, exit 0", "  │ deeper", "/gangway http://x gw_1",
+			"  run it?   y yes   n no ", "  ✓ ended, exit 0", "  │ deeper", "/gangway:board http://x gw_1",
 		}, "\n"+mark)
 		w.wantScreen(t, want)
 		for _, l := range strings.Split(w.screen.String(), "\n") {
@@ -330,7 +330,7 @@ func TestUNITTERMINAL22_ThePasteLine(t *testing.T) {
 		w := newWorld()
 		w.t.Dress(look)
 		w.t.Start(Start{Length: time.Minute, Address: "http://127.0.0.1:8642", Key: "gw_4f9c"})
-		if !strings.HasSuffix(w.screen.String(), "\n\n/gangway http://127.0.0.1:8642 gw_4f9c\n") {
+		if !strings.HasSuffix(w.screen.String(), "\n\n/gangway:board http://127.0.0.1:8642 gw_4f9c\n") {
 			t.Fatalf("the screen shows %q, want the paste line on a line of its own, at the start of the line", w.screen.String())
 		}
 		if strings.Count(w.screen.String(), "gw_4f9c") != 1 {
@@ -479,7 +479,7 @@ func TestUNITTERMINAL31_TheTimeIsUpAtAPromptAndAtACommand(t *testing.T) {
 
 // UNIT-TERMINAL-33. Requirement: KEY-04, LEN-01, SET-04, LOG-02.
 func TestUNITTERMINAL33_TheStartOfASession(t *testing.T) {
-	const paste = "\n  Paste this line to the AI:\n\n/gangway https://controller.example gw_4f9c\n"
+	const paste = "\n  Paste this line to the AI:\n\n/gangway:board https://controller.example gw_4f9c\n"
 	start := Start{
 		Host: "build-box", Network: "connected over Tailscale", Length: 30 * time.Minute,
 		Log: "/tmp/gangway-1/session.txt", Address: "https://controller.example", Key: "gw_4f9c",

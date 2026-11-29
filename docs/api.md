@@ -16,7 +16,7 @@ gangway --local
 The controller listens on `127.0.0.1:8642`. The cli-tool prints a line of this form:
 
 ```
-/gangway http://127.0.0.1:8642 gw_4f9c…
+/gangway:board http://127.0.0.1:8642 gw_4f9c…
 ```
 
 The second word is the address. The third is the session key. In a third terminal, put both in shell variables:

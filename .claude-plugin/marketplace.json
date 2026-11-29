@@ -1,0 +1,13 @@
+{
+  "name": "gangway",
+  "description": "Gangway: run commands on a remote host, where a person at the host approves each one",
+  "owner": { "name": "kdop" },
+  "plugins": [
+    {
+      "name": "gangway",
+      "description": "The skill that teaches the AI how to ask a Gangway controller for a command",
+      "source": "./",
+      "skills": ["./skill/gangway"]
+    }
+  ]
+}

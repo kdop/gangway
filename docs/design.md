@@ -510,7 +510,7 @@ Tests 01 to 10 are for the keys, 11 to 23 and 28 to 40 for the screen and the lo
 | UNIT-TERMINAL-19 | `SHOW-04` | Output that ended with no line break | The end of the command. Again with a new prompt | What the cli-tool writes starts on a new line |
 | UNIT-TERMINAL-20 | `SHOW-01` | | A refusal with no prompt, for a control character and for a full line | A line each, that says a request was refused and why |
 | UNIT-TERMINAL-21 | `SHOW-01` | A prompt on screen | A refusal with no prompt | The note, then the same prompt again as the last thing on screen |
-| UNIT-TERMINAL-22 | `KEY-04` | The plain look. Again with signs and colors | The start of a session, with an address and a key | A line that is exactly `/gangway`, the address and the key, with one space between. It starts at the start of the line, with an empty line above and below. The key is on the screen once |
+| UNIT-TERMINAL-22 | `KEY-04` | The plain look. Again with signs and colors | The start of a session, with an address and a key | A line that is exactly `/gangway:board`, the address and the key, with one space between. It starts at the start of the line, with an empty line above and below. The key is on the screen once |
 | UNIT-TERMINAL-23 | `SHOW-03` | | The start and the end of a session, a prompt, a note, a refusal and the end of a command, each with an Escape in every text that comes from outside | No Escape is written. Each of those texts is on the screen with a mark in it |
 | UNIT-TERMINAL-24 | `GATE-03` | A real terminal in raw mode | `y` is typed with no Enter | The `y` can be read at once |
 | UNIT-TERMINAL-25 | `LIM-09` | A real terminal in raw mode | Ctrl+C is typed | Code 3 can be read |
@@ -624,7 +624,7 @@ An empty "Does" means the event is dropped. "Time up" means: send `time_up`, and
 - **The key is random.** It is `gw_` and then `SESSION_KEY_BITS` bits from the system's random source, written in lower-case hex. (`KEY-01`)
 - **No random bytes, no session.** When the random source fails or gives too few bytes, no session is made. Nothing weaker takes its place. (`KEY-01`)
 - **A weak length is refused.** `SESSION_KEY_BITS` must be a multiple of 8 and at least 128. A mistake in the settings must not make a key that can be guessed. (`KEY-01`)
-- **The paste line is `/gangway`, the address, the key, with one space between.** An address that is empty, or holds a space or a control character, is refused, because the line would not split into its three parts. (`KEY-04`)
+- **The paste line is `/gangway:board`, the address, the key, with one space between.** An address that is empty, or holds a space or a control character, is refused, because the line would not split into its three parts. (`KEY-04`)
 - **The controller gets the hash, never the key.** The `session` gives the hash for `session_start`. The key itself goes to the user's screen in the paste line and nowhere else. (`SES-06`)
 - **Nothing goes to disk.** The code of the `session` uses no package that can write a file. (`SES-06`)
 - **Ended is final.** (`SES-03`)
@@ -650,7 +650,7 @@ Tests 10 to 26 are for the clock: a session with a clock the test moves, fake ti
 | UNIT-SESSION-02 | `KEY-01`, `SES-03` | | Make a hundred sessions | All keys differ |
 | UNIT-SESSION-03 | `KEY-01` | A random source that fails after 0, 5 and 31 bytes | Make a session of 256 bits | An error each time. No session |
 | UNIT-SESSION-04 | `KEY-01` | | Make a session with a length below 128 bits, and with one that is not a multiple of 8 | An error each time. No session |
-| UNIT-SESSION-05 | `KEY-04` | A session | Read the paste line | `/gangway`, the address and the key, with one space between |
+| UNIT-SESSION-05 | `KEY-04` | A session | Read the paste line | `/gangway:board`, the address and the key, with one space between |
 | UNIT-SESSION-06 | `KEY-04`, `KEY-10` | A session | Give it an address that is empty, or holds a space, a tab, a line break, an Escape or an invisible character, or does not start with `http://` or `https://` | An error each time, and the error does not hold the address. The session has no address |
 | UNIT-SESSION-07 | `SES-03` | A live session | End it. End it again. Read the key, the hash and the paste line | Not live after the first end, and not live after anything that follows |
 | UNIT-SESSION-08 | `SES-06` | A session | Read the hash | It is the hash the contract sets for that key. It does not hold the key |

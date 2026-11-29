@@ -23,6 +23,7 @@ says what it is. This file says how it is built and why.
 | `LICENSE` | The MIT license |
 | `install.sh` | Puts the cli-tool, the controller or both into `~/.local/bin` |
 | `build.sh` | Builds both programs into `build/` |
+| `.claude-plugin/marketplace.json` | The list file that offers the skill to Claude Code as the plugin `gangway` |
 | `site/index.html` | The web page that shows Gangway off. GitHub Pages serves it |
 | `docs/blueprint.md` | The design: parts, session flow, gate, key, security, open questions |
 | `docs/releases.md` | The versions: what each adds, its state, and what has no version yet |
@@ -46,6 +47,8 @@ led to it.
 - **Three parts: cli-tool, controller, skill.** The host has no AI, so something must sit on the host, something must reach it, and the AI must know how to ask.
 - **One repo holds all three parts.** The parts change together, and the skill sits next to the API it calls.
 - **The repo has one folder per part: `cli/`, `controller/`, `skill/`.** Each part picks its own language, so not everything has to be Go. The cli-tool is Go because of `tsnet`.
+- **The skill ships as a Claude Code plugin from this repo, and the paste line starts with `/gangway:board`.** One line in Claude Code then installs it, with no copy of files. Claude Code names a plugin's skill by the plugin and the skill, so the plain `/gangway` cannot be had.
+- **The docs tell the plugin way only.** A copy of the skill folder gives the skill another name, and the paste line would not run it.
 - **A fourth folder, `shared/`, holds the Go code both programs use: the message types, the auth key file, the raw terminal, and the check that ties tests to requirements.** Two copies of the message types would drift apart, and two copies of the code that guards a key would too.
 - **A fifth folder, `acceptance/`, holds the acceptance tests.** They start both real programs, so they belong to neither one.
 - **The design files live in `docs/`.** The top of the repo then shows the README first, not a long list of files.
