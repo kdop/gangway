@@ -1082,7 +1082,7 @@ The install is the script `install.sh`. A user runs it on a host, or on the cont
 
 ### INS-01
 
-The install must put the cli-tool for this kind of machine at `~/.local/bin/gangway`, as a file the user can run, and must then say where it is and that `gangway login` is the next step. Version 0.1.
+The install must put the cli-tool for this kind of machine at `~/.local/bin/gangway`, as a file the user can run, and must then say where it is and what the next step is: `gangway login` on a host with no stored auth key (`INS-10`). Version 0.1.
 
 | Test | Start | Action | Expect |
 |---|---|---|---|
@@ -1161,6 +1161,28 @@ The install must put the controller at `~/.local/bin/gangway-controller` when it
 | INS-08.4 | The latest release and `v0.1.0` hold different files | Run the install with `controller v0.1.0`, and with `v0.1.0 controller` | Both times `~/.local/bin/gangway-controller` holds the file of `v0.1.0`, and there is no `~/.local/bin/gangway` |
 | INS-08.5 | A live release | Run the install with `controller all` | It stops and says to name once what to install. Nothing was downloaded and nothing was written |
 | INS-08.6 | A home folder with no `.local` | Run the install with `cli` | `~/.local/bin/gangway` holds the release's file. There is no `~/.local/bin/gangway-controller` |
+
+### INS-09
+
+The install must say which version it installed: the version it was given, or the name of the latest release. When the server does not tell the name of the latest release, or tells one that is not a version, the install must still go on, and must show no name. Version 0.3.
+
+| Test | Start | Action | Expect |
+|---|---|---|---|
+| INS-09.1 | The latest release is named `v0.9.0` | Run the install | The cli-tool of the latest release is installed. The screen says `gangway v0.9.0 is installed at` and the path |
+| INS-09.2 | The same | Run the install with `v0.1.0` | The screen says `gangway v0.1.0 is installed at` and the path |
+| INS-09.3 | The server does not tell the name of the latest release | Run the install | The cli-tool of the latest release is installed. The screen says `gangway is installed at` and the path, with no version |
+| INS-09.4 | The server tells a name that holds a character no version holds | Run the install | The same. The name is not on the screen |
+
+### INS-10
+
+The install must name `login` as the next step only for a program that has no stored auth key. For a program that has one, it must name the start of that program. Version 0.3.
+
+| Test | Start | Action | Expect |
+|---|---|---|---|
+| INS-10.1 | An auth key of the cli-tool is in `~/.config/gangway/` | Run the install | The screen says `Next: gangway`. It does not name `login` |
+| INS-10.2 | An auth key of the controller is in `~/.config/gangway-controller/` | Run the install with `controller` | The screen says `Next: gangway-controller`. It does not name `login` |
+| INS-10.3 | An auth key of the cli-tool only | Run the install with `all` | The screen names `gangway-controller login`, and not `gangway login` |
+| INS-10.4 | `XDG_CONFIG_HOME` is set, and the auth key of the cli-tool is in that folder | Run the install | The screen says `Next: gangway`. It does not name `login` |
 
 ## Settings
 

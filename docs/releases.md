@@ -10,6 +10,7 @@ Rule for every version: the gate exists before the first command runs. No versio
 |---|---|---|
 | 0.1 | Released | The first version: one host, one user, each command approved by hand |
 | 0.2 | Released | The install script also installs the controller. The skill is a Claude Code plugin |
+| 0.3 | Built | The install says which version it installed, and names `login` only when no auth key is stored |
 
 A state is one of three. "Planned": its requirements are written and not all are built. "Built": every requirement of it has its tests, and it is on `main`. "Released": it has a tag and its files are on the releases page.
 
@@ -34,6 +35,11 @@ Two requirements are in it in part:
 
 - **The install script installs the controller too.** The word `controller` installs it, and `all` installs both programs. (`INS-08`)
 - **The skill is a Claude Code plugin.** One line in Claude Code installs it from this repo. The skill is then `/gangway:board`, and the paste line starts with it, so a line from an older cli-tool does not run it. (`KEY-04`)
+
+## 0.3
+
+- **The install says the version.** The one it was given, or the name of the latest release. (`INS-09`)
+- **The install names `login` only when it is needed.** With a stored auth key, the next step it names is the start of the program. (`INS-10`)
 
 ## No version yet
 

@@ -48,17 +48,23 @@ type releases struct {
 	*httptest.Server
 	mu    sync.Mutex
 	files map[string][]byte
+	to    map[string]string
 	asked int
 }
 
 func newReleases(t *testing.T) *releases {
 	t.Helper()
-	r := &releases{files: map[string][]byte{}}
+	r := &releases{files: map[string][]byte{}, to: map[string]string{}}
 	r.Server = httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, req *http.Request) {
 		r.mu.Lock()
 		r.asked++
 		content, ok := r.files[req.URL.Path]
+		to := r.to[req.URL.Path]
 		r.mu.Unlock()
+		if to != "" {
+			http.Redirect(w, req, to, http.StatusFound)
+			return
+		}
 		if !ok {
 			http.NotFound(w, req)
 			return
@@ -96,15 +102,28 @@ func (r *releases) drop(path string) {
 	delete(r.files, path)
 }
 
+// latest makes the server name the latest release the way GitHub does: a
+// call for /latest is sent on to /tag/NAME. The name "" takes that away.
+func (r *releases) latest(name string) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	if name == "" {
+		delete(r.to, "/latest")
+		return
+	}
+	r.to["/latest"] = "/tag/" + name
+}
+
 func (r *releases) downloads() int {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	return r.asked
 }
 
-// usual puts a latest release and v0.1.0 on the server, each with its own
-// files for both kinds of machine.
+// usual puts a latest release, named v0.9.0, and v0.1.0 on the server, each
+// with its own files for both kinds of machine.
 func (r *releases) usual() {
+	r.latest("v0.9.0")
 	r.release("", map[string][]byte{
 		installAmd64:    standInTool("latest amd64"),
 		controllerAmd64: standInTool("latest controller amd64"),
@@ -131,6 +150,8 @@ type installHost struct {
 	uid     string
 	system  string
 	machine string
+	// config is XDG_CONFIG_HOME. Empty: it is not set.
+	config string
 }
 
 func newInstallHost(t *testing.T, r *releases) *installHost {
@@ -186,6 +207,9 @@ func (h *installHost) run(args ...string) (string, bool) {
 	cmd.Env = []string{"HOME=" + h.home, "PATH=" + path, "TMPDIR=" + h.temp}
 	if h.from != "" {
 		cmd.Env = append(cmd.Env, "GANGWAY_INSTALL_FROM="+h.from)
+	}
+	if h.config != "" {
+		cmd.Env = append(cmd.Env, "XDG_CONFIG_HOME="+h.config)
 	}
 	out, err := cmd.CombinedOutput()
 	return string(out), err == nil
@@ -701,4 +725,121 @@ func TestINS08_6_TheWordCliInstallsTheCliTool(t *testing.T) {
 	h.installs("cli")
 	h.holds(standInTool("latest amd64"))
 	h.absent(h.controllerTarget())
+}
+
+// hasLine tells whether the screen holds this line, whole.
+func hasLine(out, want string) bool {
+	for _, line := range strings.Split(out, "\n") {
+		if line == want {
+			return true
+		}
+	}
+	return false
+}
+
+func TestINS09_1_TheInstallNamesTheLatestVersion(t *testing.T) {
+	r := newReleases(t)
+	r.usual()
+	h := newInstallHost(t, r)
+
+	out := h.installs()
+	h.holds(standInTool("latest amd64"))
+	if want := "gangway v0.9.0 is installed at " + h.target(); !hasLine(out, want) {
+		t.Errorf("the screen has no line %q:\n%s", want, out)
+	}
+}
+
+func TestINS09_2_TheInstallNamesTheVersionItWasGiven(t *testing.T) {
+	r := newReleases(t)
+	r.usual()
+	h := newInstallHost(t, r)
+
+	out := h.installs("v0.1.0")
+	if want := "gangway v0.1.0 is installed at " + h.target(); !hasLine(out, want) {
+		t.Errorf("the screen has no line %q:\n%s", want, out)
+	}
+}
+
+func TestINS09_3_WithNoNameFromTheServerTheInstallGoesOn(t *testing.T) {
+	r := newReleases(t)
+	r.usual()
+	r.latest("")
+	h := newInstallHost(t, r)
+
+	out := h.installs()
+	h.holds(standInTool("latest amd64"))
+	if want := "gangway is installed at " + h.target(); !hasLine(out, want) {
+		t.Errorf("the screen has no line %q:\n%s", want, out)
+	}
+}
+
+func TestINS09_4_ANameThatIsNotAVersionIsNotShown(t *testing.T) {
+	r := newReleases(t)
+	r.usual()
+	r.latest("v9;x")
+	h := newInstallHost(t, r)
+
+	out := h.installs()
+	h.holds(standInTool("latest amd64"))
+	if want := "gangway is installed at " + h.target(); !hasLine(out, want) {
+		t.Errorf("the screen has no line %q:\n%s", want, out)
+	}
+	if strings.Contains(out, "v9") {
+		t.Errorf("the screen shows a name that is not a version:\n%s", out)
+	}
+}
+
+// storedKey puts an auth key where the login of the program keeps it.
+func (h *installHost) storedKey(config, program string) {
+	h.t.Helper()
+	h.write(filepath.Join(config, program, "tailscale-auth-key"), []byte("a stand-in for the key\n"), 0o600)
+}
+
+func TestINS10_1_WithAStoredKeyTheNextStepIsTheStart(t *testing.T) {
+	r := newReleases(t)
+	r.usual()
+	h := newInstallHost(t, r)
+	h.storedKey(filepath.Join(h.home, ".config"), "gangway")
+
+	out := h.installs()
+	if !hasLine(out, "Next: gangway") || strings.Contains(out, "login") {
+		t.Errorf("the screen does not name the start as the next step, or names login:\n%s", out)
+	}
+}
+
+func TestINS10_2_TheSameForTheController(t *testing.T) {
+	r := newReleases(t)
+	r.usual()
+	h := newInstallHost(t, r)
+	h.storedKey(filepath.Join(h.home, ".config"), "gangway-controller")
+
+	out := h.installs("controller")
+	if !hasLine(out, "Next: gangway-controller") || strings.Contains(out, "login") {
+		t.Errorf("the screen does not name the start as the next step, or names login:\n%s", out)
+	}
+}
+
+func TestINS10_3_WithBothOnlyTheProgramWithNoKeyIsToldToLogIn(t *testing.T) {
+	r := newReleases(t)
+	r.usual()
+	h := newInstallHost(t, r)
+	h.storedKey(filepath.Join(h.home, ".config"), "gangway")
+
+	out := h.installs("all")
+	if !strings.Contains(out, "gangway-controller login") || strings.Contains(out, "gangway login") {
+		t.Errorf("the screen does not name the login of the controller only:\n%s", out)
+	}
+}
+
+func TestINS10_4_AKeyInTheConfigFolderOfTheUserCounts(t *testing.T) {
+	r := newReleases(t)
+	r.usual()
+	h := newInstallHost(t, r)
+	h.config = filepath.Join(h.home, "my-config")
+	h.storedKey(h.config, "gangway")
+
+	out := h.installs()
+	if !hasLine(out, "Next: gangway") || strings.Contains(out, "login") {
+		t.Errorf("the screen does not name the start as the next step, or names login:\n%s", out)
+	}
 }

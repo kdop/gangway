@@ -406,12 +406,14 @@ The file `.claude-plugin/marketplace.json`, at the top of the repo, offers the s
 
 ### The install
 
-One shell script, `install.sh`, at the top of the repo. It is no part of either program and holds no code of theirs: it only fetches the cli-tool. Requirements `INS-01` to `INS-07`.
+One shell script, `install.sh`, at the top of the repo. It is no part of either program and holds no code of theirs: it only fetches the cli-tool. Requirements `INS-01` to `INS-10`.
 
 - It takes the file for this kind of machine from a GitHub release, the latest one or the version it was given, and puts it at `~/.local/bin/gangway`.
 - Before that, it checks the file against the `SHA256SUMS` of the same release. The file is downloaded into a folder next to its place and moved there in one step, so the program is the old one or the new one and never half of one.
-- It needs no root and refuses to run as root. It installs the cli-tool only, never the controller.
+- It needs no root and refuses to run as root. It installs the cli-tool, the controller or both (`INS-08`).
 - It writes nothing else: no start file of the shell, no settings.
+- It says which version it installed. For the latest release it asks the server for the name, only to show it: the files still come from "latest", so an install does not fail because a name could not be read. The name goes to the screen only if it holds nothing but what a version holds.
+- It names `login` as the next step only for a program with no stored auth key. It looks whether the key file is there and never reads it.
 - All of it sits in functions that the last line starts, so a copy that was cut off on its way runs nothing.
 
 The checksum shows that the download is whole and is the file of that release. It is not a signature: whoever can change a release can change the file and its checksum together. A user who wants more than that builds from the source.
