@@ -22,7 +22,7 @@ import (
 func (w *world) pasteLineAddress() string {
 	w.t.Helper()
 	for _, l := range strings.Split(w.screen.text(), "\n") {
-		if f := strings.Fields(l); len(f) == 3 && f[0] == "/gangway" {
+		if f := strings.Fields(l); len(f) == 3 && f[0] == "/gangway:board" {
 			return f[1]
 		}
 	}
@@ -75,7 +75,7 @@ func TestKEY10_3_AnAddressThatIsNotAPlainWebAddressIsNotShown(t *testing.T) {
 			if !strings.Contains(text, "the controller gave an API address that cannot be used") {
 				t.Errorf("the cli-tool does not say that it cannot use the address:\n%s", text)
 			}
-			if strings.Contains(text, "/gangway ") || strings.Contains(text, "Paste this line") {
+			if strings.Contains(text, "/gangway:board ") || strings.Contains(text, "Paste this line") {
 				t.Errorf("a paste line is shown:\n%s", text)
 			}
 			for _, bad := range c.bad {
@@ -144,7 +144,7 @@ func TestCTL10_1_AHostIsRefusedOnEveryRoadButTailscale(t *testing.T) {
 		t.Error("a cli-tool in the one-machine mode ended with exit code 0")
 	}
 	local.shows("cannot reach the controller")
-	if strings.Contains(local.screen.text(), "/gangway ") {
+	if strings.Contains(local.screen.text(), "/gangway:board ") {
 		t.Error("a cli-tool in the one-machine mode got a session")
 	}
 

@@ -15,6 +15,7 @@ The design is written down in three levels, each with its tests: the requirement
 | `shared/` | The Go code both programs use |
 | `acceptance/` | The acceptance tests of `docs/requirements.md`. They start both real programs. Go |
 | `skill/` | The skill that teaches the AI how to ask |
+| `.claude-plugin/` | The list file that offers the skill to Claude Code as a plugin |
 | `site/` | The web page that shows Gangway off. A push to `main` puts it live |
 
 ## Try it on one machine
@@ -26,7 +27,16 @@ cd controller && go run . -local
 cd cli && go run ./cmd/gangway --local
 ```
 
-The cli-tool prints a line that starts with `/gangway`. Paste it to an AI that has the skill in `skill/gangway/`.
+The cli-tool prints a line that starts with `/gangway:board`. Paste it to an AI that has the skill.
+
+To give Claude Code the skill from this folder, not from GitHub:
+
+```
+/plugin marketplace add /path/to/gangway
+/plugin install gangway@gangway
+```
+
+After a change to the skill: `/plugin marketplace update gangway`, then `/reload-plugins`.
 
 ## Build
 

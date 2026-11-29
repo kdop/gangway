@@ -413,7 +413,7 @@ The paste line must hold the skill's name, the controller's address and the key,
 
 | Test | Start | Action | Expect |
 |---|---|---|---|
-| KEY-04.1 | The cli-tool has started | Read the line it printed | It has the form `/gangway <address> gw_<key>` |
+| KEY-04.1 | The cli-tool has started | Read the line it printed | It has the form `/gangway:board <address> gw_<key>` |
 | KEY-04.2 | The cli-tool has started | Take the address and the key from that line and call the API | The call is accepted |
 
 ### KEY-05

@@ -402,6 +402,8 @@ One folder, `skill/`, with the text that teaches the AI:
 - to ask for less: plain forms such as `top -b -n 1`, and `head`, `tail` or `grep` on large output,
 - to use the written form of a code, such as `\033`, never the raw character.
 
+The file `.claude-plugin/marketplace.json`, at the top of the repo, offers the skill to Claude Code as the plugin `gangway`. The skill's own name is `board`. Claude Code names a plugin's skill by both, so the skill is `/gangway:board`, and the paste line starts with it.
+
 ### The install
 
 One shell script, `install.sh`, at the top of the repo. It is no part of either program and holds no code of theirs: it only fetches the cli-tool. Requirements `INS-01` to `INS-07`.

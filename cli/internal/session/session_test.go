@@ -83,11 +83,11 @@ func TestUNITSESSION04_AWeakKeyLengthIsRefused(t *testing.T) {
 // UNIT-SESSION-05. Requirement: KEY-04.
 func TestUNITSESSION05_ThePasteLine(t *testing.T) {
 	s := mustNew(t)
-	if got, want := s.PasteLine(), "/gangway "+address+" "+s.Key(); got != want {
+	if got, want := s.PasteLine(), "/gangway:board "+address+" "+s.Key(); got != want {
 		t.Fatalf("the paste line is %q, want %q", got, want)
 	}
 	parts := strings.Split(s.PasteLine(), " ")
-	if len(parts) != 3 || parts[0] != "/gangway" || parts[1] != address || !strings.HasPrefix(parts[2], "gw_") {
+	if len(parts) != 3 || parts[0] != "/gangway:board" || parts[1] != address || !strings.HasPrefix(parts[2], "gw_") {
 		t.Fatalf("the paste line %q does not split into the skill, the address and the key", s.PasteLine())
 	}
 }

@@ -447,7 +447,7 @@ func TestLOG06_1_NoSessionStartsWithoutALog(t *testing.T) {
 		t.Fatal("the cli-tool ended with exit code 0")
 	}
 	w.shows("cannot make the log of the session in " + missing)
-	if strings.Contains(w.screen.text(), "/gangway ") {
+	if strings.Contains(w.screen.text(), "/gangway:board ") {
 		t.Fatal("a paste line was shown")
 	}
 }

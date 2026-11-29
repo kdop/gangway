@@ -317,7 +317,7 @@ func (w *world) startCli(settings []string) {
 	}
 	eventually(t, wait, "the paste line shows", func() bool {
 		for _, l := range strings.Split(w.screen.text(), "\n") {
-			if f := strings.Fields(l); len(f) == 3 && f[0] == "/gangway" {
+			if f := strings.Fields(l); len(f) == 3 && f[0] == "/gangway:board" {
 				w.key = f[2]
 				w.started = time.Now()
 				return true
