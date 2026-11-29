@@ -39,6 +39,41 @@ fetch() {
 	fi
 }
 
+# latest_name: print the name of the latest release, such as v0.1.0, or
+# nothing when the server does not tell it. The server answers a call for
+# "latest" by sending the reader on to ".../tag/NAME".
+latest_name() {
+	name=""
+	if command -v curl >/dev/null 2>&1; then
+		to="$(curl --proto "=$protocol" --tlsv1.2 -fsS -o /dev/null -w '%{redirect_url}' "$from/latest" 2>/dev/null)" || to=""
+		to="${to%/}"
+		case "$to" in
+		*/tag/*) name="${to##*/}" ;;
+		esac
+	elif command -v wget >/dev/null 2>&1; then
+		# Each kind of wget words this in its own way, so the name is taken
+		# from the last ".../tag/NAME" in what it says.
+		if [ "$protocol" = https ]; then
+			said="$(wget -S --https-only -O /dev/null "$from/latest" 2>&1 || true)"
+		else
+			said="$(wget -S -O /dev/null "$from/latest" 2>&1 || true)"
+		fi
+		name="$(printf '%s\n' "$said" | tr -d '\r' | awk '{ if (match($0, /\/tag\/[^] \047"]*/)) n = substr($0, RSTART + 5, RLENGTH - 5) } END { print n }')"
+	fi
+	# The name comes from the server and goes to the screen, so it may hold
+	# only what a version holds.
+	case "$name" in
+	"" | *[!A-Za-z0-9._-]*) return 0 ;;
+	esac
+	printf '%s' "$name"
+}
+
+# has_key PROGRAM: whether an auth key is stored for the program, at the
+# place where its `login` puts it.
+has_key() {
+	[ -s "${XDG_CONFIG_HOME:-$HOME/.config}/$1/tailscale-auth-key" ]
+}
+
 clean_up() {
 	if [ -n "${work:-}" ]; then
 		rm -rf "$work"
@@ -115,9 +150,15 @@ main() {
 	if [ -n "$version" ]; then
 		release="$from/download/$version"
 		what="release $version"
+		named=" $version"
 	else
 		release="$from/latest/download"
 		what="the latest release"
+		named="$(latest_name)"
+		if [ -n "$named" ]; then
+			what="the latest release, $named"
+			named=" $named"
+		fi
 	fi
 
 	folder="$HOME/.local/bin"
@@ -173,7 +214,7 @@ main() {
 
 	say "The checksum matches."
 	for program in $programs; do
-		say "$program is installed at $folder/$program"
+		say "$program$named is installed at $folder/$program"
 	done
 	case ":${PATH:-}:" in
 	*":$folder:"*) ;;
@@ -183,10 +224,25 @@ main() {
 		;;
 	esac
 	case "$programs" in
-	"gangway") say "Next: gangway login" ;;
-	"gangway-controller") say "Next: gangway-controller login" ;;
+	"gangway" | "gangway-controller")
+		if has_key "$programs"; then
+			say "Next: $programs"
+		else
+			say "Next: $programs login"
+		fi
+		;;
 	*)
-		say "Next, with Tailscale: gangway-controller login, and gangway login"
+		logins=""
+		for program in gangway-controller gangway; do
+			if ! has_key "$program"; then
+				logins="$logins${logins:+, and }$program login"
+			fi
+		done
+		if [ -n "$logins" ]; then
+			say "Next, with Tailscale: $logins"
+		else
+			say "Next, with Tailscale: gangway-controller, and gangway"
+		fi
 		say "Or try both on this machine with no Tailscale, in two terminals:"
 		say "  gangway-controller -local"
 		say "  gangway --local"
