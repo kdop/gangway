@@ -76,10 +76,10 @@ jobs:
         run: go vet ./...
       - name: Check the install script
         if: matrix.folder == 'acceptance'
-        run: shellcheck ../install.sh ../.github/scripts/what-to-test.sh ../.github/scripts/coverage-picture.sh
+        run: shellcheck ../install.sh ../.github/scripts/what-to-test.sh ../.github/scripts/coverage-picture.sh ../.github/scripts/test-progress.sh
       - name: Test
         shell: bash
-        run: go test -count=1 -cover ./... | tee test.out
+        run: ../.github/scripts/test-progress.sh | tee test.out
       - name: Coverage
         if: always() && matrix.folder != 'acceptance'
         shell: bash
