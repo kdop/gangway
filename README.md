@@ -213,7 +213,7 @@ With nginx, inside your HTTPS `server` block:
 ```
 location / {
     proxy_pass http://127.0.0.1:8642;
-    proxy_read_timeout 1h;
+    proxy_read_timeout 3600s;
 }
 ```
 
