@@ -168,7 +168,7 @@ gangway-controller login
 gangway-controller
 ```
 
-Add `-public-address https://…` when the AI reaches it at another address than the one it listens on.
+The API answers on this machine only, at `127.0.0.1:8642`. For an AI on another machine, see [Reach the controller from another machine](#reach-the-controller-from-another-machine).
 
 **3. Set up each host**
 
@@ -198,6 +198,28 @@ To cap how long a session on a host may last, extensions included: as root, writ
 The log of a session is a text file in a new folder under the temp folder. The terminal shows its path when the session starts and when it ends. The cli-tool does not delete it, but the system empties the temp folder, on many hosts at every start.
 
 Until pairing is built, any device that your Tailscale rules let reach the controller can start a session of its own. The rules are the guard.
+
+## Reach the controller from another machine
+
+> You can skip this if the AI runs on the controller machine.
+
+The controller's API answers on its own machine only, at `127.0.0.1:8642`. For an AI on another machine, you choose how to open it. Two common ways:
+
+- **A reverse proxy with HTTPS**, such as nginx or Caddy, that passes the calls on. Start the controller with `-public-address https://controller.example`, so the paste line carries that address.
+- **An SSH tunnel** from the AI machine: `ssh -L 8642:127.0.0.1:8642 controller.example`. The paste line then works as it is.
+
+With nginx, inside your HTTPS `server` block:
+
+```
+location / {
+    proxy_pass http://127.0.0.1:8642;
+    proxy_read_timeout 1h;
+}
+```
+
+A call stays open until you press a key at the host and the command ends, so the proxy must not cut a quiet call.
+
+The hosts do not go through any of this. They reach the controller over Tailscale.
 
 ## More on installing
 
@@ -269,6 +291,7 @@ rm -r ~/.config/gangway-controller ~/.local/state/gangway-controller
 ## Known limits
 
 - **Chat windows on the web probably cannot use it as it is.** The AI must be able to send a POST request with the key in a header. A tool with a shell can, such as Claude Code. A chat on the web usually can only read a web address.
+- **The controller does not block a caller after wrong keys.** This is planned. Until then, a reverse proxy in front of the controller can slow such a caller down.
 
 ## No guarantees
 
