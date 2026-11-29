@@ -116,7 +116,7 @@ It prints a line such as `/gangway:board http://127.0.0.1:8642 gw_4f9c…`.
 
 **4. Send a command**
 
-Paste the line to an AI that has the skill: see [Give the AI the skill](#give-the-ai-the-skill). Or send a command by hand, from a third terminal.
+Paste the line to an AI that has the skill: see [Add skill to Claude Code](#add-skill-to-claude-code). Or send a command by hand, from a third terminal.
 
 Set the address and the key from the printed line:
 
@@ -189,7 +189,7 @@ For another length than 30 minutes: `gangway --length 45m`.
 
 **4. Paste the line to the AI**
 
-Paste the line it prints to an AI that has the skill: see [Give the AI the skill](#give-the-ai-the-skill).
+Paste the line it prints to an AI that has the skill: see [Add skill to Claude Code](#add-skill-to-claude-code).
 
 A Tailscale that is already on the machine is left alone.
 
@@ -237,9 +237,9 @@ The block has no HTTPS lines yet. Add your own, or let `certbot --nginx` add the
 
 The hosts do not go through any of this. They reach the controller over Tailscale.
 
-## Give the AI the skill
+## Add skill to Claude Code
 
-In Claude Code, once:
+Run this once:
 
 ```
 /plugin install gangway --marketplace kdop/gangway
