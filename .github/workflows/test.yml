@@ -44,7 +44,7 @@ jobs:
       - uses: actions/setup-go@v7
         with:
           go-version-file: cli/go.mod
-          cache: false
+          cache-dependency-path: cli/go.sum
       - name: The docs and the Go tests match
         shell: bash
         run: |
@@ -69,7 +69,9 @@ jobs:
       - uses: actions/setup-go@v7
         with:
           go-version-file: ${{ matrix.folder }}/go.mod
-          cache: false
+          # shared has no go.sum, so it has nothing to key a cache on.
+          cache: ${{ matrix.folder != 'shared' }}
+          cache-dependency-path: ${{ matrix.folder }}/go.sum
       - name: Format
         run: test -z "$(gofmt -l .)" || { gofmt -l .; exit 1; }
       - name: Vet

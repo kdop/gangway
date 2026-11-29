@@ -24,6 +24,7 @@ jobs:
       - uses: actions/setup-go@v7
         with:
           go-version-file: cli/go.mod
+          # A release is built from nothing: no build result may come from a cache.
           cache: false
       - name: Build
         shell: bash
