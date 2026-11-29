@@ -25,9 +25,7 @@ jobs:
       - uses: actions/setup-go@v5
         with:
           go-version-file: cli/go.mod
-          cache-dependency-path: |
-            cli/go.sum
-            controller/go.sum
+          cache-dependency-path: cli/go.sum
       - name: Draw the picture with the lines the tests run
         run: .github/scripts/coverage-picture.sh site/coverage.svg
       - uses: actions/upload-pages-artifact@v5

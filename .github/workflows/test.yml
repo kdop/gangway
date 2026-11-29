@@ -44,10 +44,7 @@ jobs:
       - uses: actions/setup-go@v5
         with:
           go-version-file: cli/go.mod
-          cache-dependency-path: |
-            cli/go.sum
-            controller/go.sum
-            acceptance/go.sum
+          cache-dependency-path: cli/go.sum
       - name: The docs and the Go tests match
         shell: bash
         run: |
