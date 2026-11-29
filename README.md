@@ -208,16 +208,32 @@ The controller's API answers on its own machine only, at `127.0.0.1:8642`. For a
 - **A reverse proxy with HTTPS**, such as nginx or Caddy, that passes the calls on. Start the controller with `-public-address https://controller.example`, so the paste line carries that address.
 - **An SSH tunnel** from the AI machine: `ssh -L 8642:127.0.0.1:8642 controller.example`. The paste line then works as it is.
 
-With nginx, inside your HTTPS `server` block:
+With nginx:
 
 ```
-location / {
-    proxy_pass http://127.0.0.1:8642;
-    proxy_read_timeout 3600s;
+server {
+    server_name {{ DOMAIN }};
+
+    add_header Strict-Transport-Security "max-age=15768000;" always;
+
+    location / {
+        proxy_pass {{ PROXY_PASS_LISTENTING_ADDR }};
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+
+        # A call stays open until the person at the host answers y or n.
+        proxy_read_timeout 3600s;
+        proxy_send_timeout 3600s;
+        proxy_buffering off;
+    }
 }
 ```
 
-A call stays open until you press a key at the host and the command ends, so the proxy must not cut a quiet call.
+`{{ DOMAIN }}` is the name of the controller machine, such as `controller.example`. `{{ PROXY_PASS_LISTENTING_ADDR }}` is where the controller listens: `http://127.0.0.1:8642`.
+
+The block has no HTTPS lines yet. Add your own, or let `certbot --nginx` add them.
 
 The hosts do not go through any of this. They reach the controller over Tailscale.
 
