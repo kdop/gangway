@@ -20,7 +20,7 @@ jobs:
       any: ${{ steps.pick.outputs.any }}
       docs: ${{ steps.pick.outputs.docs }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           # On a pull request the commit is the merge into main, and its
           # first parent is main.
@@ -40,8 +40,8 @@ jobs:
     if: needs.changes.outputs.docs == 'true'
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-go@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
         with:
           go-version-file: cli/go.mod
           cache-dependency-path: cli/go.sum
@@ -65,8 +65,8 @@ jobs:
       run:
         working-directory: ${{ matrix.folder }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-go@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
         with:
           go-version-file: ${{ matrix.folder }}/go.mod
           # shared has no go.sum, so it has nothing to key a cache on.
