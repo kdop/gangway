@@ -8,6 +8,8 @@ An AI tool such as Claude Code asks to run a command on a remote machine. A pers
 
 It exists because SSH gives an AI a full shell with no say over the commands.
 
+**Gangway is experimental, and its gate has known holes.** One approved command can still cheat a later prompt. Do not use it on a machine that matters. See [Known limits](#known-limits).
+
 To run the tests yourself, or to work on the code, see [DEVELOPMENT.md](DEVELOPMENT.md).
 
 <!-- demo recording goes here -->
@@ -325,6 +327,7 @@ The skill, in Claude Code:
 
 ## Known limits
 
+- **One approved command can still cheat the gate.** A command runs as you, on your terminal. It can write on the screen of the cli-tool and paint over a real prompt. On a kernel that allows it, or inside `tmux` or `screen`, it can press a key for you. It can replace the cli-tool file, so the next start runs another program. None of this is shut yet. Until it is: read every command to its end, refuse one you do not understand, and use Gangway only on a machine you can afford to lose. [SECURITY.md](SECURITY.md#known-holes) has the list.
 - **Chat windows on the web probably cannot use it as it is.** The AI must be able to send a POST request with the key in a header. A tool with a shell can, such as Claude Code. A chat on the web usually can only read a web address.
 - **The controller does not block a caller after wrong keys.** This is planned. Until then, a reverse proxy in front of the controller can slow such a caller down.
 

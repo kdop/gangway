@@ -58,6 +58,8 @@ Their requirements are written, and say "No version yet". The order is not decid
 
 Always allow: for the exact command, for a program, or for a list of safe read-only commands; for one session or saved.
 
+The known holes of the gate: a command that writes on the cli-tool's terminal, presses a key there, or replaces the cli-tool. `SECURITY.md` lists them.
+
 A fresh Tailscale auth key per session, folder grants (the cli-tool names the folders the AI may read), sudo, approving from the dashboard or another device, dashboard history in SQLite, a second user, showing file changes as a diff.
 
 ## Dropped
