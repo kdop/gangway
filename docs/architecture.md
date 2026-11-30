@@ -349,7 +349,7 @@ Each program is made of a few pieces. A piece has one job, and the table names t
 
 | Piece | Job | Requirements |
 |---|---|---|
-| `start` | Checks that it is not root and has a terminal. Picks between `login` and a session, and between Tailscale and the one-machine mode | `HOST-01`, `HOST-02`, `HOST-04`, `HOST-08` |
+| `start` | Closes the cli-tool to a debugger and to a write into its memory. Checks that it is not root and has a terminal. Picks between `login` and a session, and between Tailscale and the one-machine mode | `HOLD-03`, `HOST-01`, `HOST-02`, `HOST-04`, `HOST-08` |
 | `login` | Takes the Tailscale auth key once, stores it, and tries it | `HOST-04`, `HOST-05` |
 | `settings` | Reads the three layers and lets each only narrow the one above. Says so when it cuts a value. Refuses an admin file that cannot be trusted | `SET-01` to `SET-05`, `LIM-06` |
 | `secrets` | Keeps the auth key file and the host token file, readable by the owner only | `HOST-05`, `PAIR-06` |

@@ -7,6 +7,7 @@ Gangway runs commands on machines, so a hole in it matters.
 - **The gate is on the host, never in the AI.** The thing being checked is not the checker. A controller that is taken over can only ask.
 - **Every command is shown, and needs a `y`.** You approve the exact line that runs.
 - **The prompt shows what runs.** A request with a control character or an invisible character is refused before it reaches you.
+- **A command cannot reach into the running cli-tool.** The cli-tool closes itself at start. The kernel then refuses a command that tries to attach to it as a debugger, or to write into its memory. It guards the cli-tool only: not the shell, the terminal program or any other program of the user. It does not hold back a program that already ran on the host before the cli-tool started.
 - **The host is never open to the internet.** It dials out to the controller over Tailscale, which is built into the program: no root, nothing to install.
 - **The session key works for the first AI only.** A copy of the key is of no use to a second caller.
 - **Access ends by itself.** A session lasts 30 minutes. Only the person at the terminal can extend it, and no answer means no.
@@ -22,6 +23,7 @@ Use the "Report a vulnerability" button on the Security tab of this repo. The re
 
 - A command runs without a `y` at the host's terminal.
 - The prompt shows another command than the one that runs.
+- A command attaches to the running cli-tool as a debugger, or writes into its memory.
 - A second caller can use a session.
 - A session lives on after its end, or past its maximum.
 - The host can be reached from outside the Tailscale network.

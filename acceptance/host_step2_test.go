@@ -21,6 +21,7 @@ import (
 // Not checked: the IPv6 port on a machine with no IPv6 address, since
 // the host then announces no IPv6 port to compare with.
 func TestHOST03_1_NoPortOfTheCliToolAnswersFromAnotherNetwork(t *testing.T) {
+	lookInto(t)
 	w, control := newTailscaleWorld(t)
 	w.run("echo live").ran(t, 0)
 
@@ -95,6 +96,7 @@ func TestHOST03_1_NoPortOfTheCliToolAnswersFromAnotherNetwork(t *testing.T) {
 }
 
 func TestHOST03_2_InTheOneMachineModeTheCliToolHoldsNoPort(t *testing.T) {
+	lookInto(t)
 	w := newWorld(t)
 	w.run("echo live").ran(t, 0)
 	w.stays("the cli-tool holds no port", func() bool {

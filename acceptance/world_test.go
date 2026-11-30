@@ -46,6 +46,10 @@ const (
 var controllerBin, cliBin string
 
 func TestMain(m *testing.M) {
+	if os.Getenv(attackKind) != "" {
+		attack()
+		return
+	}
 	dir, err := os.MkdirTemp("", "gangway-acceptance")
 	if err != nil {
 		panic(err)
@@ -331,6 +335,9 @@ func (w *world) startCli(settings []string) {
 // shows the signs and no colors, unless a test sets another look.
 func (w *world) cliEnviron(config string) []string {
 	look := []string{"TERM=xterm", "LC_ALL=C.UTF-8", "NO_COLOR=1"}
+	if _, open := lookedInto.Load(w.t); open {
+		look = append(look, "GANGWAY_TEST_LEFT_OPEN=1")
+	}
 	return append(append(append(append(append(os.Environ(), look...), "HOME="+w.cliHome, "TMPDIR="+w.tmp), w.env...), w.cliEnv...),
 		"XDG_CONFIG_HOME="+config, "GANGWAY_TEST_ADMIN_FOLDER="+w.adminFolder())
 }

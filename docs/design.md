@@ -1084,6 +1084,8 @@ The pieces are the real ones. The test holds the edges: the keyboard, the screen
 
 The words after the program's name pick what runs: none for a session over Tailscale, `login` for the `login` piece, `--local` with or without an address for a session in the one-machine mode. A session takes one more option, before or after `--local`: `--length` and a time, such as `--length 45m`. It is the length of this one session, in place of `SESSION_LENGTH`. (`LEN-02`) Anything else stops with a short text on how to start. (`HOST-04`, `HOST-08`)
 
+Before it reads those words, the cli-tool closes itself to the other programs of the user: it marks its process as not dumpable. The kernel then refuses a program of the same user that tries to attach to it as a debugger, or to write into its memory. If the mark cannot be set, the cli-tool says so and stops. A command the cli-tool starts does not carry the mark: the kernel lifts it when a new program is loaded. (`HOLD-03`)
+
 A session, in order:
 
 1. Refuse to go on as root. Say why. (`HOST-01`)
@@ -1103,6 +1105,8 @@ A session, in order:
 
 ### Rules the code must keep
 
+- **The cli-tool is closed before anything else.** No word is read, no file is opened and no command can run before the mark is set. A debugger that is attached before the mark stays attached, so the time before it must be as short as it can be.
+- **Only the test build can be left open.** Some acceptance tests list the ports the cli-tool holds, and the system shows them only for a program that is open. A program built with the tag `gangwaytest` stays open when `GANGWAY_TEST_LEFT_OPEN` is `1`. No other build holds that code, and no setting, option or variable opens any other build. Such a build must never be put on a host.
 - **Nothing is checked later that can be checked first.** The checks of steps 1 and 2 come before the settings are read, before a key is made and before anything is sent.
 - **Everything goes through the loop.** The keyboard, the connection, the starter, the timers and the signals each run on their own, and each hands its events to the loop. They touch no piece themselves.
 - **A signal from outside ends the session.** `TERM` and `HUP` end it the same way two Ctrl+C do, so a running command is stopped and the terminal is put back.
@@ -1118,6 +1122,8 @@ A session, in order:
 | UNIT-START-05 | `HOST-04`, `HOST-08` | | Read the words after the program's name: none, `login`, `--local`, `--local` with an address | A session over Tailscale, the login, a session in the one-machine mode, the same with that address |
 | UNIT-START-06 | `HOST-04` | | Read words that make no sense, such as `start`, `login now`, `-local`, `--help` | An error each time, with the text on how to start |
 | UNIT-START-07 | `LEN-02` | | Read: `--length 45m`. `--local --length 90s`. `--length 2h --local` with an address. Then: `--length` with no time, with `0s`, with a time below zero, with a word, with a number that has no unit, given twice, and after `login` | 45 minutes over Tailscale. 90 seconds in the one-machine mode. 2 hours in the one-machine mode with that address. Then an error each time, with the text on how to start |
+| UNIT-START-08 | `HOLD-03` | A program that is still open to other programs | Run with words that make no sense | The run stops at the words. The program is closed to other programs all the same |
+| UNIT-START-09 | `HOLD-03` | The code of `start` | Search it | The file that says whether the program may stay open says no, as fixed text with no package, and is in every build but the test build. The file that reads the surroundings is in the test build only |
 
 ## `secrets`
 
@@ -1227,7 +1233,7 @@ The Tailscale form is tried with the library pointed at a stand-in for Tailscale
 
 ### In order
 
-1. Refuse to go on as root, or with no terminal, as at a normal start. (`HOST-01`, `HOST-02`)
+1. Refuse to go on as root, or with no terminal, as at a normal start. (`HOST-01`, `HOST-02`) The cli-tool is already closed to other programs, as at a normal start. (`HOLD-03`)
 2. Ask for the key. What is typed or pasted is not shown.
 3. `secrets` saves it. A key that cannot be one stops here.
 4. `network` joins with it, to prove that Tailscale takes it, and leaves again.
