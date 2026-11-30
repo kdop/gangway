@@ -2,6 +2,8 @@
 
 Gangway runs commands on machines, so a hole in it matters.
 
+Gangway is experimental. It has security holes that are known and not fixed yet: see [Known holes](#known-holes). Do not use it on a machine that matters.
+
 ## What keeps it safe
 
 - **The gate is on the host, never in the AI.** The thing being checked is not the checker. A controller that is taken over can only ask.
@@ -15,7 +17,24 @@ Gangway runs commands on machines, so a hole in it matters.
 - **Every session is logged on the host.** Each request, your answer and the output go to a text file that only you can read. No log, no session.
 - **Plain user only.** The cli-tool refuses to run as root.
 
+## Known holes
+
+A command runs as the same user as the cli-tool, and on the same terminal. So a command you approved can still do the following. None of it is fixed yet.
+
+- **Write on the screen of the cli-tool.** A command can open the terminal itself and write there, past the mark and the cleaning of output. A program it leaves in the background can go on writing after the command ends. It can cover a real prompt with other text, so you approve a command you did not read.
+- **Press a key for you.** Where the kernel lets a program put input into its terminal, a command can press `y`. The kernel has a switch for this, `dev.tty.legacy_tiocsti`: where it is `0`, the kernel refuses this. When the cli-tool runs inside `tmux` or `screen`, a command can ask that program to send the key.
+- **Replace the cli-tool.** A command can write over `~/.local/bin/gangway`, or add a line to a start file of your shell, so that the next start runs another program.
+- **Reach the programs around the cli-tool.** The cli-tool is closed to a debugger. Your shell and your terminal program are not.
+
+What this means: if you approve one command that you did not read in full, it can approve every later command for you. Until these holes are fixed:
+
+- Read every command to its end.
+- Refuse a command you do not understand.
+- Use Gangway only on a machine you can afford to lose.
+
 ## Report a hole
+
+The known holes above need no report.
 
 Use the "Report a vulnerability" button on the Security tab of this repo. The report is private. Do not open a public issue for a hole.
 
