@@ -115,7 +115,7 @@ led to it.
 - **No end-to-end signing of commands.** With the gate on the host it adds little, and it costs code.
 - **Plain user only, never root.** It limits the harm of a wrong yes.
 - **The cli-tool closes itself at start to the other programs of the user: none can attach to it as a debugger or write into its memory.** A command runs as the same user, and from inside the cli-tool it could answer every later prompt. The kernel does the refusing, so it needs no root and no setting of the host. The cost: it guards the cli-tool only, not the shell or the terminal program around it, and it does not hold against a program that already runs when the cli-tool starts.
-- **The holes of the gate that are known and not shut are named in the README, in `SECURITY.md` and on the web page.** A person must not run Gangway on a machine that matters on a promise that does not hold yet.
+- **The security holes that are known and not fixed are named in the README, in `SECURITY.md` and on the web page.** A person must not run Gangway on a machine that matters on a promise that does not hold yet.
 - **No backup of the files a command touches.** The cli-tool cannot know what a command touches.
 
 ### Where a thing is written

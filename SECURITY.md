@@ -2,7 +2,7 @@
 
 Gangway runs commands on machines, so a hole in it matters.
 
-Gangway is experimental. Its gate has holes that are known and not shut yet: see [Known holes](#known-holes). Do not use it on a machine that matters.
+Gangway is experimental. It has security holes that are known and not fixed yet: see [Known holes](#known-holes). Do not use it on a machine that matters.
 
 ## What keeps it safe
 
@@ -19,14 +19,14 @@ Gangway is experimental. Its gate has holes that are known and not shut yet: see
 
 ## Known holes
 
-A command runs as the same user as the cli-tool, and on the same terminal. So one approved command can still do the following. None of it is shut yet.
+A command runs as the same user as the cli-tool, and on the same terminal. So a command you approved can still do the following. None of it is fixed yet.
 
-- **Write on the screen of the cli-tool.** A command can open the terminal itself and write there, past the mark and the cleaning of output. A program it leaves in the background can go on writing after the command ends. It can paint over a real prompt, so you approve a text you did not read.
-- **Press a key for you.** Where the kernel lets a program put input into its terminal, a command can press `y`. The kernel has a switch for this, `dev.tty.legacy_tiocsti`: where it is `0`, this way is shut. When the cli-tool runs inside `tmux` or `screen`, a command can ask that program to send the key.
+- **Write on the screen of the cli-tool.** A command can open the terminal itself and write there, past the mark and the cleaning of output. A program it leaves in the background can go on writing after the command ends. It can cover a real prompt with other text, so you approve a command you did not read.
+- **Press a key for you.** Where the kernel lets a program put input into its terminal, a command can press `y`. The kernel has a switch for this, `dev.tty.legacy_tiocsti`: where it is `0`, the kernel refuses this. When the cli-tool runs inside `tmux` or `screen`, a command can ask that program to send the key.
 - **Replace the cli-tool.** A command can write over `~/.local/bin/gangway`, or add a line to a start file of your shell, so that the next start runs another program.
 - **Reach the programs around the cli-tool.** The cli-tool is closed to a debugger. Your shell and your terminal program are not.
 
-What this means: a `y` to one command you did not read in full can buy every later `y`. Until these are shut:
+What this means: if you approve one command that you did not read in full, it can approve every later command for you. Until these holes are fixed:
 
 - Read every command to its end.
 - Refuse a command you do not understand.
