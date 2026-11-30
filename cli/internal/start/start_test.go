@@ -1,6 +1,8 @@
 package start
 
 import (
+	"io"
+	"os"
 	"strings"
 	"testing"
 	"time"
@@ -100,6 +102,49 @@ func TestUNITSTART07_TheLengthAskedForAtStart(t *testing.T) {
 		if got != (Choice{}) {
 			t.Fatalf("%v gave %+v with its error", args, got)
 		}
+	}
+}
+
+// UNIT-START-08. Requirement: HOLD-03.
+func TestUNITSTART08_ClosedToOtherProgramsBeforeAnythingElse(t *testing.T) {
+	if closed, err := closedToOtherPrograms(); err != nil || closed {
+		t.Fatalf("before the run: closed %v, %v, want a program that is still open", closed, err)
+	}
+	// The words make no sense, so the run stops at its first check.
+	if code := Run([]string{"start"}, nil, nil, io.Discard); code != 2 {
+		t.Fatalf("the run gave %d, want 2", code)
+	}
+	if closed, err := closedToOtherPrograms(); err != nil || !closed {
+		t.Fatalf("after the run: closed %v, %v, want a program closed to other programs", closed, err)
+	}
+}
+
+// UNIT-START-09. Requirement: HOLD-03.
+func TestUNITSTART09_OnlyTheTestBuildCanBeLeftOpen(t *testing.T) {
+	read := func(name string) string {
+		code, err := os.ReadFile(name)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return string(code)
+	}
+	every := read("attach_open.go")
+	if !strings.HasPrefix(every, "//go:build !gangwaytest\n") {
+		t.Fatal("attach_open.go is not the file of every build but the test build")
+	}
+	if strings.Contains(every, "import") || !strings.Contains(every, "func leftOpen() bool { return false }") {
+		t.Fatal("attach_open.go must say no, as fixed text with no package")
+	}
+	if !strings.HasPrefix(read("attach_open_test_build.go"), "//go:build gangwaytest\n") {
+		t.Fatal("attach_open_test_build.go can get into a build that is not for the tests")
+	}
+	for _, name := range []string{"start.go", "attach_linux.go"} {
+		if code := read(name); strings.Contains(code, "GANGWAY_TEST") {
+			t.Fatalf("%s names a variable of the test build", name)
+		}
+	}
+	if leftOpen() {
+		t.Fatal("this build can be left open")
 	}
 }
 

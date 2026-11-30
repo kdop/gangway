@@ -367,6 +367,7 @@ func TestCTL12_4_WithNoLoginTheControllerDoesNotStart(t *testing.T) {
 // The test's own device calls the host over the Tailscale network, first
 // while the session is live, to show that the call does get through.
 func TestSES08_1_WhenTheSessionEndsTheHostLeavesTailscale(t *testing.T) {
+	lookInto(t)
 	w, control := newTailscaleWorld(t)
 	w.run("echo live").ran(t, 0)
 	local, err := control.device(t).LocalClient()

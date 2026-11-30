@@ -5,6 +5,7 @@ import (
 	"path/filepath"
 	"strconv"
 	"strings"
+	"sync"
 	"testing"
 )
 
@@ -15,8 +16,16 @@ type heldPort struct {
 	port    int
 }
 
+var lookedInto sync.Map
+
+// lookInto leaves the cli-tool of this test open to other programs, so
+// that portsOf can list its ports: the system shows them only for a
+// program that is open. It must be called before the world is made.
+func lookInto(t *testing.T) { lookedInto.Store(t, true) }
+
 // portsOf lists the TCP ports a program listens on and the UDP ports it
-// holds. It reads them from the system's own tables.
+// holds. It reads them from the system's own tables. For the cli-tool, the
+// test must call lookInto first.
 func portsOf(t *testing.T, pid int) (tcp, udp []heldPort) {
 	t.Helper()
 	links, err := filepath.Glob(filepath.Join("/proc", strconv.Itoa(pid), "fd", "*"))

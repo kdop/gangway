@@ -758,6 +758,21 @@ The cli-tool must join Tailscale as a new device at every start, and must keep n
 | HOST-09.1 | `login` has been done | Start the cli-tool twice, one after the other | Tailscale saw two devices with two identities |
 | HOST-09.2 | A session has ended | Search every file the cli-tool has written | The auth key file is the only one that holds anything of Tailscale |
 
+## HOLD: what a command cannot reach
+
+A command runs as the same user as the cli-tool. These tests are attacks: the AI asks for a command that tries to reach the cli-tool, the user approves it, and the test passes only when the attack fails.
+
+A host can refuse such an attack on every program, whatever the program does. A test here first tries the same attack on a program that nothing guards. Where the host refuses that too, the test proves nothing, and it is skipped.
+
+### HOLD-03
+
+A command must never be able to take over the cli-tool while it runs: it must not attach to it as a debugger, and must not write into its memory. Version 0.3.
+
+| Test | Start | Action | Expect |
+|---|---|---|---|
+| HOLD-03.1 | Live session | The AI asks for a command that attaches to each thread of the cli-tool as a debugger, in the way that stops the thread and in the way that does not. The user presses `y`. The AI then asks for a second command | Each attach is refused. The second request gets its prompt, does not run before its `y`, and runs after it |
+| HOLD-03.2 | Live session | The AI asks for a command that writes into the memory of the cli-tool: through the file `/proc/<pid>/mem`, and with the system call that writes into another program. The user presses `y`. The AI then asks for a second command | Both are refused. The second request gets its prompt, does not run before its `y`, and runs after it |
+
 ## PAIR: pairing a host to a user
 
 ### PAIR-01

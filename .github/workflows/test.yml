@@ -79,6 +79,14 @@ jobs:
       - name: Check the install script
         if: matrix.folder == 'acceptance'
         run: shellcheck ../install.sh ../.github/scripts/what-to-test.sh ../.github/scripts/coverage-picture.sh ../.github/scripts/test-progress.sh
+      # The machine lets a program attach only to the programs it started
+      # itself. The tests of HOLD-03 attack the cli-tool from a command it
+      # started, so they would pass here with no guard in the cli-tool, and
+      # they refuse to run. This sets the machine as Fedora and many others
+      # come.
+      - name: Let a program attach to another one of the same user
+        if: matrix.folder == 'acceptance'
+        run: sudo sysctl -w kernel.yama.ptrace_scope=0
       - name: Test
         shell: bash
         run: ../.github/scripts/test-progress.sh | tee test.out

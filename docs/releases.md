@@ -10,7 +10,7 @@ Rule for every version: the gate exists before the first command runs. No versio
 |---|---|---|
 | 0.1 | Released | The first version: one host, one user, each command approved by hand |
 | 0.2 | Released | The install script also installs the controller. The skill is a Claude Code plugin |
-| 0.3 | Built | The install says which version it installed, and names `login` only when no auth key is stored |
+| 0.3 | Built | The install says which version it installed, and names `login` only when no auth key is stored. A command cannot attach to the running cli-tool as a debugger, nor write into its memory |
 
 A state is one of three. "Planned": its requirements are written and not all are built. "Built": every requirement of it has its tests, and it is on `main`. "Released": it has a tag and its files are on the releases page.
 
@@ -40,6 +40,7 @@ Two requirements are in it in part:
 
 - **The install says the version.** The one it was given, or the name of the latest release. (`INS-09`)
 - **The install names `login` only when it is needed.** With a stored auth key, the next step it names is the start of the program. (`INS-10`)
+- **The cli-tool closes itself to a command.** The kernel refuses a command that attaches to the running cli-tool as a debugger or writes into its memory. (`HOLD-03`)
 
 ## No version yet
 

@@ -114,6 +114,7 @@ led to it.
 - **The cli-tool makes the key, and the key is tied to the first AI that uses it.** A copied key is then of no use to a second caller. The cost, known and accepted: one session cannot be shared between two AI windows.
 - **No end-to-end signing of commands.** With the gate on the host it adds little, and it costs code.
 - **Plain user only, never root.** It limits the harm of a wrong yes.
+- **The cli-tool closes itself at start to the other programs of the user: none can attach to it as a debugger or write into its memory.** A command runs as the same user, and from inside the cli-tool it could answer every later prompt. The kernel does the refusing, so it needs no root and no setting of the host. The cost: it does not hold against a program that already runs when the cli-tool starts.
 - **No backup of the files a command touches.** The cli-tool cannot know what a command touches.
 
 ### Where a thing is written

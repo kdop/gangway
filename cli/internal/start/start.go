@@ -152,6 +152,12 @@ func Run(args []string, stdin, stdout *os.File, stderr io.Writer) int {
 		fmt.Fprintln(stderr, "gangway:", err)
 		return 1
 	}
+	// First of all: from here on no command may reach into this program.
+	if !leftOpen() {
+		if err := closeToOtherPrograms(); err != nil {
+			return fail(err)
+		}
+	}
 	choice, err := Plan(args)
 	if err != nil {
 		fmt.Fprintln(stderr, err)
