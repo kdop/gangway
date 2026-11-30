@@ -255,9 +255,6 @@ This is remote command running by design. The aim is a door that is narrow, in p
 | The user approves without reading | Not solved by code. Short sessions and a log limit the harm |
 | Tool runs with too much power | Runs as a plain user. Refuses to start as root |
 | An approved command reaches into the running cli-tool and answers the prompts from inside | The cli-tool closes itself at start: the kernel then refuses a program of the same user that attaches to it as a debugger or writes into its memory. Only the cli-tool is closed: the shell, the terminal program and every other program of the user are as open as before. Not held back: a program that already runs on the host when the cli-tool starts, which can attach before the cli-tool is closed. A command can still end or freeze the cli-tool with a signal, which runs nothing |
-| An approved command writes on the cli-tool's terminal and covers a prompt with other text | Not solved. The command runs on the same terminal as the cli-tool and can open it. A program it leaves in the background can go on writing |
-| An approved command presses a key at the cli-tool's terminal | Not solved by Gangway. Stopped only where the kernel refuses a program that puts input into its terminal. Still possible inside `tmux` or `screen`, which send a key when asked |
-| An approved command replaces the cli-tool, or changes a start file of the shell | Not solved. The command can write every file the user can |
 | Host stays on the network | It joins as an ephemeral, tagged machine. It can reach only the controller and is removed after it goes offline |
 | Controller on a public address | The dashboard needs a social login, and only listed accounts get in. The API needs a session key |
 | Someone else learns the pairing code | It works once and dies in minutes. The host shows who claimed it and asks `y`/`n` |
