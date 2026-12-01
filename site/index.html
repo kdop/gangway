@@ -157,6 +157,9 @@
   .steps .keys { margin: 6px 0 0; padding-left: 20px; } .steps .keys li { margin: 2px 0; }
   .steps li > code, .steps .note code, .how code { font-family: var(--mono); color: var(--text); }
   .small { color: var(--dim); font-size: 14px; margin: 12px 0 0; }
+  .warn { margin: 0 0 22px; padding: 12px 16px 14px; border: 2px solid var(--no); border-radius: 8px; color: var(--text); font-size: 17px; text-align: center; }
+  .warn legend { margin: 0 auto; padding: 0 8px; color: var(--no); font: 800 14px var(--mono); text-transform: uppercase; letter-spacing: .06em; }
+  .warn a { color: var(--no); }
   .links { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 22px; }
   .btn { display: inline-block; padding: 11px 18px; border-radius: 10px; font-weight: 600; text-decoration: none; border: 1.5px solid var(--line); color: var(--text); }
   .btn.main { background: var(--yes); border-color: var(--yes); color: var(--bg); }
@@ -218,11 +221,11 @@
       <div class="plate"><b>Time-limited</b><span>A session ends by itself, after 30 minutes by default. Only the person at the terminal can extend it.</span></div>
       <div class="plate"><b>Never root</b><span>The cli-tool refuses to run as root.</span></div>
     </div>
-    <p class="small">Gangway is experimental and has known security holes: a command you approved can make later commands run without your approval. Do not use it on a machine that matters. Read more: <a href="https://github.com/kdop/gangway/blob/main/SECURITY.md#known-holes">SECURITY.md</a>.</p>
   </section>
 
   <section id="get">
     <h2>Get started</h2>
+    <fieldset class="warn"><legend>Experimental</legend>Gangway is experimental and is inherently risky. Do not use it on a machine that matters.</br> Read more: <a href="https://github.com/kdop/gangway/blob/main/SECURITY.md#known-holes">SECURITY.md</a>.</fieldset>
     <div class="tabs" role="tablist" aria-label="Two ways to install">
       <button class="tab" role="tab" id="tab-ts" aria-controls="panel-ts" aria-selected="true" type="button">With Tailscale</button>
       <button class="tab" role="tab" id="tab-local" aria-controls="panel-local" aria-selected="false" tabindex="-1" type="button">Try without Tailscale</button>
@@ -288,7 +291,7 @@
     </div>
   </section>
 </main>
-<footer class="wrap">Gangway is an experimental tool. This software exists "as is", with absolutely no guarantees of any kind. It runs commands on your machines. You use it at your own risk. The <a href="https://github.com/kdop/gangway/blob/main/LICENSE">MIT license</a> has the full text.</footer>
+<footer class="wrap">Gangway is an experimental tool. This software exists "as is", with absolutely no guarantees of any kind. It runs commands on your machines. Use it at your own risk. <a href="https://github.com/kdop/gangway/blob/main/LICENSE">MIT license</a>.</footer>
 
 <script>
 (function () {

@@ -134,6 +134,7 @@ curl -sS -X POST "$GW/v1/requests/r_81c2/stop" \
 The person reads every command before it runs. Make that easy.
 
 - **One clear step per command.** Short commands get a yes faster than long ones.
+- **Plain commands only.** The person must follow each command at a glance: one program, a few options, at most a short pipe. No loops, no command inside another command, no long chains of `&&`, no script that is written and run in one step, no encoded text fed to a shell. A job of many steps goes as many commands, one after the other.
 - **Ask for little.** Use `head`, `tail`, `grep`, `wc -l`. Do not print whole large files.
 - **No keyboard.** A command cannot ask a question. Use the forms that need no answer: `apt-get -y`, `rm -f`, `git --no-pager`, `top -b -n 1`, `systemctl --no-pager`, `journalctl --no-pager -n 50`.
 - **No screen programs.** No `vim`, `less`, `htop`, `watch`. Read with `cat`, `head` or `sed -n`. Change a file with `sed -i`, or write it whole with a here-document.
@@ -141,6 +142,15 @@ The person reads every command before it runs. Make that easy.
 - **A program that must keep running** needs `nohup`, `&`, and its output in a file: `nohup ./app > app.log 2>&1 &`. Without the file it dies when the command ends.
 - **No `sudo`** unless the user told you it works with no password on this host. It cannot ask for one.
 - **Say what you are about to do** to the user in your reply before a command that changes something, so the prompt on the host is no surprise.
+
+## Secrets
+
+Everything a command prints goes to you, through the controller, and into the log of the session on the host. A secret that is printed is a secret that has leaked.
+
+- **Never read a file that holds secrets.** No keys, tokens or passwords: not `.env`, not `~/.ssh/`, not `~/.config/gangway/`, not `~/.aws/credentials`, not `.netrc`, nor any file like them.
+- **Never print the whole environment, and never a variable that holds a secret.** No bare `env`, `printenv`, `set` or `export -p`, and no `/proc/*/environ`. One plain variable by its name is fine: `printenv PATH`. For a variable that may hold a secret, ask only whether it is set: `test -n "$NAME" && echo set`.
+- **When the job needs a secret, ask the user to do that step themselves** at the host. Only when there is no other way, ask the user for the value. Never go and look for it.
+- **If a secret shows up in an output anyway, warn the user at once.** Stop the work. Say what kind of secret it was and which command showed it, that it is now in your chat, at the controller and in the log of the session, and that they should replace it. Do not repeat the secret, and do not use it.
 
 ## When things go wrong
 
