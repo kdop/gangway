@@ -4,6 +4,8 @@
 
 Temporary remote access for AI, with just-in-time approval of commands.
 
+Web page: https://kdop.github.io/gangway
+
 An AI tool such as Claude Code asks to run a command on a remote machine. A person at that machine sees the exact command and presses `y` or `n`. Nothing runs without a yes.
 
 **Gangway is experimental and has known security holes.** A command you approved can make later commands run without your approval. Do not use it on a machine that matters. See [Known limits](#known-limits).
