@@ -88,4 +88,4 @@ To see how many lines of each package its tests run, add `-cover`: `go test -cov
 - `docs/design.md`: the inside of each piece, with its unit tests
 - `docs/diagrams.md`: the design as diagrams
 - `docs/ux.md`: what the user sees
-- `CLAUDE.md`: the decisions and why
+- `docs/decisions.md`: the decisions and why
