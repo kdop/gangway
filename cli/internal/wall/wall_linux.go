@@ -47,6 +47,9 @@ var base = []Deck{
 
 // kind asks the kernel which Landlock it has.
 func kind() (int, error) {
+	if noLandlock() {
+		return 0, unix.ENOSYS
+	}
 	v, _, errno := unix.Syscall(unix.SYS_LANDLOCK_CREATE_RULESET, 0, 0, unix.LANDLOCK_CREATE_RULESET_VERSION)
 	if errno != 0 {
 		return 0, errno

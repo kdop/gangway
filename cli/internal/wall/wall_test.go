@@ -424,6 +424,33 @@ func TestUNITWALL11_NoWallNoCommand(t *testing.T) {
 	}
 }
 
+// UNIT-WALL-12. Requirement: DECK-15.
+func TestUNITWALL12_OnlyTheTestBuildCanActAsAHostWithNoLandlock(t *testing.T) {
+	read := func(name string) string {
+		code, err := os.ReadFile(name)
+		must(t, err)
+		return string(code)
+	}
+	every := read("landlock_real.go")
+	if !strings.HasPrefix(every, "//go:build !gangwaytest\n") {
+		t.Fatal("landlock_real.go is not the file of every build but the test build")
+	}
+	if strings.Contains(every, "import") || !strings.Contains(every, "func noLandlock() bool { return false }") {
+		t.Fatal("landlock_real.go must say no, as fixed text with no package")
+	}
+	if !strings.HasPrefix(read("landlock_test_build.go"), "//go:build gangwaytest\n") {
+		t.Fatal("landlock_test_build.go can get into a build that is not for the tests")
+	}
+	for _, name := range []string{"wall_linux.go", "deck.go"} {
+		if code := read(name); strings.Contains(code, "GANGWAY_TEST") {
+			t.Fatalf("%s names a variable of the test build", name)
+		}
+	}
+	if noLandlock() {
+		t.Fatal("this build can act as a host with no Landlock")
+	}
+}
+
 func TestDesignAndGoTestsMatch(t *testing.T) {
 	designcheck.Match(t, "UNIT-WALL", "wall_test.go")
 }

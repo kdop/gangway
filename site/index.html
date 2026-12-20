@@ -242,8 +242,8 @@
           <span class="note">It listens on this machine only</span>
           <div class="get"><code>gangway-controller -local</code><button type="button">Copy</button></div></li>
         <li><b>Start a session</b>, in terminal 2
-          <span class="note">It prints one line with the address and the key</span>
-          <div class="get"><code>gangway --local</code><button type="button">Copy</button></div></li>
+          <span class="note">The deck is the folder a command may reach. It prints one line with the address and the key</span>
+          <div class="get"><code>gangway --local --deck /var/log:r</code><button type="button">Copy</button></div></li>
         <li><b>Send a command with <code>curl</code></b>, from a third terminal
           <span class="note">Take the address and the key from the printed line</span>
           <div class="get"><code>GW=http://127.0.0.1:8642; KEY=gw_…</code></div>

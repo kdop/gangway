@@ -472,7 +472,14 @@ func TestDECK06_2_APathWithASpaceACommaAndAColon(t *testing.T) {
 // session. It gives the world of that cli-tool.
 func refusedStart(t *testing.T, ln *world, options, settings []string, words ...string) *world {
 	t.Helper()
-	w := &world{t: t, home: t.TempDir(), listen: ln.listen, address: ln.address, ctl: ln.ctl, noPasteLine: true}
+	return refusedStartIn(t, ln, nil, options, settings, words...)
+}
+
+// refusedStartIn is refusedStart with more surroundings for the cli-tool,
+// such as "NAME=value".
+func refusedStartIn(t *testing.T, ln *world, env, options, settings []string, words ...string) *world {
+	t.Helper()
+	w := &world{t: t, home: t.TempDir(), listen: ln.listen, address: ln.address, ctl: ln.ctl, noPasteLine: true, noDeck: true, cliEnv: env}
 	w.cliArgs = append([]string{"--local", w.address}, options...)
 	w.startCli(settings)
 	w.ended()
@@ -578,4 +585,55 @@ func TestDECK08_1_WithADeckOptionTheFileDoesNotCount(t *testing.T) {
 	if strings.Contains(d.screen.text(), d.private+":r") {
 		t.Fatal("the screen names the deck of the file")
 	}
+}
+
+func TestDECK09_1_NoDeckNoSession(t *testing.T) {
+	ln := newWorld(t) // a controller, and a first cli-tool
+	refusedStart(t, ln, nil, nil, "no deck was given", "--deck", "DECK line")
+}
+
+func TestDECK09_2_NoSessionWhenEveryDeckWasSkipped(t *testing.T) {
+	ln := newWorld(t)
+	gone := filepath.Join(t.TempDir(), "gone")
+	refusedStart(t, ln, []string{"--deck", gone + ":r"}, nil, "skipped", gone+":r", "No deck is left")
+}
+
+// skippedDeck fails the test unless the session is live, the screen says
+// that the deck at gone was skipped, and the file in log is read.
+func (d *deckWorld) skippedDeck(gone string) {
+	d.t.Helper()
+	d.shows("\n  decks     " + d.log + ":r\n")
+	d.shows("skipped, it is not there: " + gone + ":r\n")
+	if out := d.works("cat " + d.log + "/file"); out != "the file of log\n" {
+		d.t.Fatalf("the file of log gave %q", out)
+	}
+}
+
+func TestDECK10_1_ADeckThatIsNotThereIsSkipped(t *testing.T) {
+	d := newDeckWorld(t, "log:r", "gone:r")
+	d.skippedDeck(d.deck("gone"))
+}
+
+func TestDECK10_2_ADeckOfTheFileThatIsNotThereIsSkipped(t *testing.T) {
+	d := deckFolders(t)
+	d.settings = []string{"DECK = " + d.log + ":r", "DECK = " + d.deck("gone") + ":r"}
+	if err := landlock(); err != nil {
+		skip(t, "this host has no Landlock: "+err.Error())
+	}
+	d.start(t)
+	d.skippedDeck(d.deck("gone"))
+}
+
+func TestDECK10_3_AFolderMadeLaterIsNotADeck(t *testing.T) {
+	d := newDeckWorld(t, "log:r", "gone:r")
+	d.skippedDeck(d.deck("gone"))
+	d.write(t, d.deck("gone")+"/file", "made later\n", 0o600)
+	d.fails("cat "+d.deck("gone")+"/file", "made later")
+}
+
+func TestDECK15_1_AHostWithNoLandlockIsNotSupported(t *testing.T) {
+	ln := newWorld(t)
+	d := deckFolders(t)
+	// The test build of the cli-tool acts as on a kernel with no Landlock.
+	refusedStartIn(t, ln, []string{"GANGWAY_TEST_NO_LANDLOCK=1"}, []string{"--deck", d.log + ":r"}, nil, "this host is not supported", "its kernel has no Landlock")
 }
