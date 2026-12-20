@@ -233,6 +233,15 @@ func Run(args []string, stdin, stdout *os.File, stderr io.Writer) int {
 	if len(decks) == 0 {
 		return fail(fmt.Errorf("every deck was skipped, because its path is not there: %s. No deck is left, so a command could reach nothing", strings.Join(skipped, ", ")))
 	}
+	keyFile, _ := secrets.File()
+	gangway := own(path, keyFile)
+	var open []wall.Deck
+	for _, d := range wanted {
+		if !slices.Contains(left, d) {
+			open = append(open, d)
+		}
+	}
+	warnings := gangway.warnings(open)
 	host, _ := os.Hostname()
 	asked := s.SessionLength
 	if choice.Length > 0 {
@@ -343,6 +352,7 @@ func Run(args []string, stdin, stdout *os.File, stderr io.Writer) int {
 		Look:          look,
 		Decks:         decks,
 		Skipped:       skipped,
+		Warnings:      warnings,
 	})
 
 	go readKeys(stdin, ev, &l)

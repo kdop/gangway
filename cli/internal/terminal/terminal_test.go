@@ -883,6 +883,25 @@ func TestUNITTERMINAL41_TheDecksAtTheStartOfASession(t *testing.T) {
 		"  log       /tmp/gangway-1/session.txt\n"+paste)
 }
 
+// UNIT-TERMINAL-42. Requirement: DECK-11.
+func TestUNITTERMINAL42_TheWarningsOfADeck(t *testing.T) {
+	const paste = "\n  Paste this line to the AI:\n\n/gangway:board https://controller.example gw_4f9c\n"
+	w := newWorld()
+	w.t.Start(Start{
+		Length: 30 * time.Minute, Address: "https://controller.example", Key: "gw_4f9c",
+		Decks:    []string{"/home/kks:rw"},
+		Skipped:  []string{"/srv/gone:r"},
+		Warnings: []string{"warning: a command can read the key", "warning: a command can replace the program"},
+	})
+	w.wantScreen(t, "\n"+
+		"  session   30 min, then you are asked to extend\n"+
+		"  decks     /home/kks:rw\n"+
+		"            a command reaches these and nothing else\n"+
+		"            skipped, it is not there: /srv/gone:r\n"+
+		"            warning: a command can read the key\n"+
+		"            warning: a command can replace the program\n"+paste)
+}
+
 func TestDesignAndGoTestsMatch(t *testing.T) {
 	designcheck.Match(t, "UNIT-TERMINAL", "terminal_test.go", "../../../shared/rawterm/rawterm_linux_test.go")
 }

@@ -192,7 +192,7 @@ gangway --deck /var/log:r --deck ~/app:rw
 
 A session needs at least one deck: a folder that a command may reach. A deck is a full path, a colon and a mode. `:r` lets a command read what is there and run it. `:rw` lets it write there too. A command then reaches the decks, the system folders it needs to run, and nothing else: not your home folder, not `/etc`, not the terminal. The kernel keeps this wall, with Landlock, so it needs a kernel from 6.2 on. The terminal shows the decks when the session starts.
 
-A safe habit: give a wide folder as `:r`, and `:rw` only to the folder you work on. A deck on your whole home folder opens the auth key and the `gangway` program to every command.
+A safe habit: give a wide folder as `:r`, and `:rw` only to the folder you work on. A deck on your whole home folder opens the auth key and the `gangway` program to every command. The cli-tool warns you at the start when a deck does that.
 
 To use the same decks at every start, write them into `~/.config/gangway/settings`, one on a line:
 
