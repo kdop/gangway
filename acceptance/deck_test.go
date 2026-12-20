@@ -21,7 +21,9 @@ type deckWorld struct {
 	*world
 	root              string // the folder that holds the three
 	log, app, private string
-	asked             int // the prompts so far
+	asked             int            // the prompts so far
+	settings          []string       // lines for the settings file of the cli-tool
+	prepare           func(w *world) // runs when the home folder is there, before the cli-tool starts
 }
 
 // deckFolders makes the three folders.
@@ -75,7 +77,10 @@ func (d *deckWorld) start(t *testing.T, decks ...string) *deckWorld {
 	}
 	w.startController()
 	t.Cleanup(w.stopController)
-	w.startCli(nil)
+	if d.prepare != nil {
+		d.prepare(w)
+	}
+	w.startCli(d.settings)
 	d.world = w
 	return d
 }
@@ -461,27 +466,39 @@ func TestDECK06_2_APathWithASpaceACommaAndAColon(t *testing.T) {
 	}
 }
 
-// refusedDeck starts a cli-tool with one --deck, and fails the test unless
-// the cli-tool names the deck, says each of words, and ends with no
-// session.
-func refusedDeck(t *testing.T, ln *world, deck string, words ...string) {
+// refusedStart starts a cli-tool on the controller of ln, with these
+// start options after --local and these lines in its settings file. It
+// fails the test unless the cli-tool says each of words and ends with no
+// session. It gives the world of that cli-tool.
+func refusedStart(t *testing.T, ln *world, options, settings []string, words ...string) *world {
 	t.Helper()
 	w := &world{t: t, home: t.TempDir(), listen: ln.listen, address: ln.address, ctl: ln.ctl, noPasteLine: true}
-	w.cliArgs = []string{"--local", w.address, "--deck", deck}
-	w.startCli(nil)
+	w.cliArgs = append([]string{"--local", w.address}, options...)
+	w.startCli(settings)
 	w.ended()
 	if code := w.cli.ProcessState.ExitCode(); code == 0 {
-		t.Fatalf("--deck %s: the cli-tool ended with exit code 0", deck)
+		t.Fatalf("%v %v: the cli-tool ended with exit code 0", options, settings)
 	}
-	for _, word := range append(words, "--deck "+deck+" ", "a deck is a full path, a colon, and r or rw, such as /var/log:r") {
+	for _, word := range words {
 		w.shows(word)
 	}
 	if strings.Contains(w.screen.text(), "/gangway:board ") {
-		t.Fatalf("--deck %s: a paste line was shown", deck)
+		t.Fatalf("%v %v: a paste line was shown", options, settings)
 	}
 	// The controller was not asked for a session: the first one is still
 	// live.
 	ln.live()
+	return w
+}
+
+// howToWriteADeck is what the cli-tool says about a deck written wrong.
+const howToWriteADeck = "a deck is a full path, a colon, and r or rw, such as /var/log:r"
+
+// refusedDeck is refusedStart with one --deck. The cli-tool must name the
+// deck and say how a deck is written.
+func refusedDeck(t *testing.T, ln *world, deck string, words ...string) {
+	t.Helper()
+	refusedStart(t, ln, []string{"--deck", deck}, nil, append(words, "--deck "+deck+" ", howToWriteADeck)...)
 }
 
 func TestDECK06_3_ADeckWithAWrongModeStopsTheStart(t *testing.T) {
@@ -495,5 +512,70 @@ func TestDECK06_4_ADeckNeedsAFullPath(t *testing.T) {
 	ln := newWorld(t)
 	for _, deck := range []string{"log:r", ".:rw", "../log:r"} {
 		refusedDeck(t, ln, deck, "full path")
+	}
+}
+
+func TestDECK07_1_TheDecksOfTheSettingsFile(t *testing.T) {
+	d := deckFolders(t)
+	d.settings = []string{"DECK = " + d.log + ":r", "DECK = " + d.app + ":rw"}
+	if err := landlock(); err != nil {
+		skip(t, "this host has no Landlock: "+err.Error())
+	}
+	d.start(t)
+	d.shows("\n  decks     " + d.log + ":r\n            " + d.app + ":rw\n")
+	if out := d.works("cat " + d.log + "/file " + d.app + "/file"); out != "the file of log\nthe file of app\n" {
+		t.Fatalf("the two files gave %q", out)
+	}
+	d.works("echo new > " + d.app + "/made")
+	d.fails("echo new > " + d.log + "/made")
+	if !d.existsIn(d.app, "made") || d.existsIn(d.log, "made") {
+		t.Fatalf("app holds %q and log holds %q", d.names(d.app), d.names(d.log))
+	}
+}
+
+func TestDECK07_2_ADeckOfTheFileMayStartAtTheHomeFolder(t *testing.T) {
+	d := deckFolders(t)
+	d.settings = []string{"DECK = ~/notes:r"}
+	var home string
+	d.prepare = func(w *world) {
+		home = w.home
+		d.write(t, filepath.Join(home, "notes", "file"), "the file of notes\n", 0o600)
+		d.write(t, filepath.Join(home, "other", "file"), "the file of other\n", 0o600)
+	}
+	if err := landlock(); err != nil {
+		skip(t, "this host has no Landlock: "+err.Error())
+	}
+	d.start(t)
+	if out := d.works("cat " + home + "/notes/file"); out != "the file of notes\n" {
+		t.Fatalf("the file gave %q", out)
+	}
+	d.fails("cat "+home+"/other/file", "the file of other")
+}
+
+func TestDECK07_3_ADeckOfTheFileWithAWrongModeStopsTheStart(t *testing.T) {
+	ln := newWorld(t) // a controller, and a first cli-tool
+	refusedStart(t, ln, nil, []string{"DECK = /var/log:r", "DECK = /var/log:w"}, "settings, line 3: ", "DECK /var/log:w is not a deck", howToWriteADeck)
+}
+
+func TestDECK07_4_ADeckOfTheFileNeedsAFullPath(t *testing.T) {
+	ln := newWorld(t)
+	for _, deck := range []string{"log:r", "./log:r", "~log:r"} {
+		refusedStart(t, ln, nil, []string{"DECK = " + deck}, "settings, line 2: ", "DECK "+deck+" is not a deck", "full path", howToWriteADeck)
+	}
+}
+
+func TestDECK08_1_WithADeckOptionTheFileDoesNotCount(t *testing.T) {
+	d := deckFolders(t)
+	d.settings = []string{"DECK = " + d.private + ":r"}
+	if err := landlock(); err != nil {
+		skip(t, "this host has no Landlock: "+err.Error())
+	}
+	d.start(t, "log:r")
+	if out := d.works("cat " + d.log + "/file"); out != "the file of log\n" {
+		t.Fatalf("the file of log gave %q", out)
+	}
+	d.fails("cat "+d.private+"/file", "the file of private")
+	if strings.Contains(d.screen.text(), d.private+":r") {
+		t.Fatal("the screen names the deck of the file")
 	}
 }

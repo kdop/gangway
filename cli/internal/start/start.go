@@ -210,13 +210,18 @@ func Run(args []string, stdin, stdout *os.File, stderr io.Writer) int {
 	// With decks, every command runs behind the wall.
 	var around *wall.Wall
 	var decks, skipped []string
-	if len(choice.Decks) > 0 {
+	// The decks of the start options, or with none the ones of the file.
+	wanted := choice.Decks
+	if len(wanted) == 0 {
+		wanted = s.Decks
+	}
+	if len(wanted) > 0 {
 		if err := wall.Supported(); err != nil {
 			return fail(err)
 		}
 		var left []wall.Deck
-		around, left = wall.Open(choice.Decks)
-		for _, d := range choice.Decks {
+		around, left = wall.Open(wanted)
+		for _, d := range wanted {
 			if slices.Contains(left, d) {
 				skipped = append(skipped, d.String())
 			} else {

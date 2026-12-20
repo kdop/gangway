@@ -27,7 +27,7 @@ The wall does not hold these:
 - **A program outside the wall can do the work.** A command can ask one that already runs, such as `docker` or `systemctl`.
 - **A command can see that a file outside the decks is there, and can change its rights.** It cannot read it or change what is in it.
 - **The network is not walled.**
-- **With no `--deck` there is no wall at all.**
+- **With no `--deck` and no `DECK` line in the settings file there is no wall at all.**
 
 ## Report a hole
 

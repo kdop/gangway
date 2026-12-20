@@ -14,6 +14,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/kdop/gangway/cli/internal/wall"
 	"github.com/kdop/gangway/shared/messages"
 )
 
@@ -32,6 +33,7 @@ type Settings struct {
 	ExtendWait         time.Duration // EXTEND_WAIT
 	LogFileSize        int64         // LOG_FILE_SIZE, in bytes
 	LogFilesKept       int           // LOG_FILES_KEPT
+	Decks              []wall.Deck   // DECK, once for each deck
 }
 
 // Default gives the starting values. They are the ones in the "Settings"
@@ -104,7 +106,8 @@ func parse(file io.Reader, path string, set func(name, value string) error) erro
 			return fail("no \"=\" on the line")
 		}
 		name, value = strings.TrimSpace(name), strings.TrimSpace(value)
-		if seen[name] {
+		// DECK is the one name that may come more than once.
+		if seen[name] && name != "DECK" {
 			return fail(name + " is set twice")
 		}
 		seen[name] = true
@@ -161,6 +164,21 @@ func (s *Settings) set(name, value string) error {
 			return fmt.Errorf("%s must be a number from 1 to %d", name, mostLogFiles)
 		}
 		s.LogFilesKept = n
+	case "DECK":
+		text := value
+		// A path may start at the home folder of the user.
+		if strings.HasPrefix(text, "~/") || strings.HasPrefix(text, "~:") {
+			home, err := os.UserHomeDir()
+			if err != nil {
+				return fmt.Errorf("%s: the home folder is not known: %w", name, err)
+			}
+			text = home + text[1:]
+		}
+		d, err := wall.Parse(text)
+		if err != nil {
+			return fmt.Errorf("%s %s is not a deck: %w. In this file the path may also start with ~/", name, value, err)
+		}
+		s.Decks = append(s.Decks, d)
 	case "SESSION_MAX":
 		folder, _ := adminPlace()
 		return fmt.Errorf("%s can be set in %s only", name, filepath.Join(folder, "settings"))

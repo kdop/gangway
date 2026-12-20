@@ -199,7 +199,16 @@ A deck is a full path, a colon and a mode. `:r` lets a command read what is ther
 
 A safe habit: give a wide folder as `:r`, and `:rw` only to the folder you work on. A deck on your whole home folder opens the auth key and the `gangway` program to every command.
 
-With no `--deck` there is no wall, and a command reaches all that you can.
+To use the same decks at every start, write them into `~/.config/gangway/settings`, one on a line:
+
+```
+DECK = /var/log:r
+DECK = ~/app:rw
+```
+
+When `--deck` is given, only the decks of the options count, and the ones of the file do not.
+
+With no `--deck` and no `DECK` line there is no wall, and a command reaches all that you can.
 
 **4. Paste the line to the AI**
 
