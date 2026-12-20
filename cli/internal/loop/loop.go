@@ -171,7 +171,7 @@ func New(p Parts) *Loop {
 	l.session.StartClock(session.Edges{
 		Clock:      p.Clock,
 		Timers:     p.SessionTimers,
-		Screen:     l.term,
+		Screen:     extendScreen{l},
 		Sender:     l.conn,
 		Loop:       clockEvents{l},
 		Length:     l.length,
@@ -235,6 +235,22 @@ func (k keys) Key(key []byte) {
 	k.l.gate.Key(key)
 }
 
+// extendScreen is the screen of the session. The question to extend takes
+// the keys, so a deck that is being typed is dropped first.
+type extendScreen struct{ l *Loop }
+
+func (e extendScreen) ExtendQuestion(length time.Duration, toMax bool, wait time.Duration) {
+	if e.l.typing {
+		e.l.typing = false
+		e.l.term.Notes("The time is up: no deck was added.")
+	}
+	e.l.term.ExtendQuestion(length, toMax, wait)
+}
+
+func (e extendScreen) ExtendAnswer(answer session.Answer, length time.Duration, toMax bool) {
+	e.l.term.ExtendAnswer(answer, length, toMax)
+}
+
 // The most that a deck typed at the terminal may hold, in bytes.
 const longestDeck = 4096
 
@@ -252,6 +268,10 @@ func (l *Loop) typeDeck(key []byte) {
 		deck, warnings, err := l.addDeck(text)
 		if err != nil {
 			l.term.Notes("Not added: " + err.Error())
+			return
+		}
+		if slices.Contains(l.decks, deck) {
+			l.term.Notes("Already a deck: " + deck)
 			return
 		}
 		l.decks = append(l.decks, deck)

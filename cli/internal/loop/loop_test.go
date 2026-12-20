@@ -1048,6 +1048,34 @@ func TestUNITLOOP34_ADeckThatIsNotAdded(t *testing.T) {
 	}
 }
 
+// UNIT-LOOP-35. Requirement: DECK-12, LEN-02.
+func TestUNITLOOP35_ADeckLineAndTheQuestionToExtend(t *testing.T) {
+	w := live(t)
+	w.press("d/srv/app:r")
+	w.timeUp()
+	if !w.asksToExtend() || !strings.Contains(w.screen.String(), "\n  The time is up: no deck was added.\n") {
+		t.Fatalf("the screen ends with %q", w.screen.String())
+	}
+	// The keys answer the question now, and Enter adds nothing.
+	w.pass(3 * time.Second)
+	w.press("\r")
+	if len(w.added) != 0 || len(w.told) != 0 {
+		t.Fatalf("added %q", w.added)
+	}
+	w.press("y")
+	w.wantSent(t, "time_up", "extended 1800")
+
+	// The same deck twice is one deck.
+	w.press("d/srv/app:r\r")
+	w.press("d/srv/app:r\r")
+	if !strings.HasSuffix(w.screen.String(), "\n  Already a deck: /srv/app:r\n") {
+		t.Fatalf("the screen ends with %q", w.screen.String())
+	}
+	if fmt.Sprint(w.told) != "[[/srv/app:r]]" {
+		t.Fatalf("the controller was told %q, want the deck once", w.told)
+	}
+}
+
 func TestDesignAndGoTestsMatch(t *testing.T) {
 	designcheck.Match(t, "UNIT-LOOP", "loop_test.go")
 }
