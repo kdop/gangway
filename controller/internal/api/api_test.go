@@ -432,7 +432,7 @@ func TestUNITAPI11_HangingUpCancels(t *testing.T) {
 // UNIT-API-12. Requirement: GATE-06.
 func TestUNITAPI12_HelloAndSession(t *testing.T) {
 	f := newFixture(t)
-	empty := `{"host":"web-3","seconds_left":1800,"time_up":false,"limits":{"command_seconds":45,"answer_seconds":30},"requests":{"waiting":0,"max_waiting":7,"running":null}}`
+	empty := `{"host":"web-3","seconds_left":1800,"time_up":false,"decks":[],"limits":{"command_seconds":45,"answer_seconds":30},"requests":{"waiting":0,"max_waiting":7,"running":null}}`
 	session := f.call("GET", "/v1/session", "Bearer "+keyK, "")
 	if session.status != http.StatusOK || strings.TrimSpace(session.body) != empty {
 		t.Fatalf("session gave %d %s, want %s", session.status, session.body, empty)
@@ -444,7 +444,7 @@ func TestUNITAPI12_HelloAndSession(t *testing.T) {
 	f.open("waits")
 	runs, _ := f.open("runs")
 	f.sess.Relay.FromHost(messages.Message{Type: messages.TypeStarted, ID: runs})
-	want := `{"host":"web-3","seconds_left":1800,"time_up":false,"limits":{"command_seconds":45,"answer_seconds":30},"requests":{"waiting":1,"max_waiting":7,"running":"` + runs + `"}}`
+	want := `{"host":"web-3","seconds_left":1800,"time_up":false,"decks":[],"limits":{"command_seconds":45,"answer_seconds":30},"requests":{"waiting":1,"max_waiting":7,"running":"` + runs + `"}}`
 	if r := f.call("GET", "/v1/session", "Bearer "+keyK, ""); strings.TrimSpace(r.body) != want {
 		t.Fatalf("the body is %s, want %s", r.body, want)
 	}
@@ -660,6 +660,51 @@ func TestUNITAPI21_NoCallMovesTheTime(t *testing.T) {
 
 	f.wantNothingSent()
 	wantTime(t, f.call("GET", "/v1/session", "Bearer "+keyK, ""), 1200, false)
+}
+
+// UNIT-API-22. Requirement: DECK-14, DECK-13.
+func TestUNITAPI22_TheDecksInHelloAndSession(t *testing.T) {
+	f := newUnclaimed(t)
+	f.sess.SetDecks([]string{"/var/log:r", "/srv/app:rw"})
+	f.hello = f.call("POST", "/v1/hello", "Bearer "+keyK, "")
+	f.token, _ = f.hello.fields["caller_token"].(string)
+	if f.hello.status != http.StatusOK || f.token == "" {
+		t.Fatalf("hello gave %d %s", f.hello.status, f.hello.body)
+	}
+	const two = `"decks":["/var/log:r","/srv/app:rw"]`
+	if !strings.Contains(f.hello.body, two) {
+		t.Fatalf("hello gave %s, want %s in it", f.hello.body, two)
+	}
+	if r := f.call("GET", "/v1/session", "Bearer "+keyK, ""); !strings.Contains(r.body, two) {
+		t.Fatalf("session gave %s, want %s in it", r.body, two)
+	}
+	f.sess.SetDecks([]string{"/var/log:r", "/srv/app:rw", "/etc:r"})
+	if r := f.call("GET", "/v1/session", "Bearer "+keyK, ""); !strings.Contains(r.body, `"decks":["/var/log:r","/srv/app:rw","/etc:r"]`) {
+		t.Fatalf("session gave %s, want the three decks in it", r.body)
+	}
+
+	// No call sets a deck, and a request carries none to the host.
+	more := `{"decks":["/:rw"],"deck":"/:rw","add_deck":"/:rw"}`
+	for _, c := range []struct{ method, path string }{
+		{"POST", "/v1/session/decks"},
+		{"POST", "/v1/decks"},
+		{"POST", "/v1/session"},
+		{"PUT", "/v1/session"},
+		{"PATCH", "/v1/session"},
+	} {
+		if r := f.call(c.method, c.path, "Bearer "+keyK, more); r.status != http.StatusNotFound && r.status != http.StatusMethodNotAllowed {
+			t.Errorf("%s %s gave %d, want 404 or 405", c.method, c.path, r.status)
+		}
+	}
+	body := `{"kind":"command","command":"ls","decks":["/:rw"],"deck":"/:rw","add_deck":"/:rw"}`
+	go f.call("POST", "/v1/requests", "Bearer "+keyK, body)
+	got := f.nextSent(1)
+	if got.Type != messages.TypeRequest || got.Command != "ls" || got.Decks != nil {
+		t.Fatalf("the host got %+v, want the request with no decks", got)
+	}
+	if r := f.call("GET", "/v1/session", "Bearer "+keyK, ""); !strings.Contains(r.body, `"decks":["/var/log:r","/srv/app:rw","/etc:r"]`) {
+		t.Fatalf("after the calls session gave %s", r.body)
+	}
 }
 
 func TestDesignAndGoTestsMatch(t *testing.T) {

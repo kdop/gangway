@@ -24,7 +24,7 @@ A session has decks, such as `gangway --deck /var/log:r --deck ~/app:rw`, and a 
 The wall does not hold these:
 
 - **All that a deck holds is open.** A deck on your home folder opens the auth key, your ssh keys and the cli-tool file.
-- **A program outside the wall can do the work.** A command can ask one that already runs, such as `docker` or `systemctl`.
+- **A program outside the wall can do the work.** A command can ask one that already runs, such as `docker` or `systemctl`. This is tested: on a host with systemd, `systemd-run --user cat <file>` prints a file that no deck holds, since the service manager of the user reads it and not the command.
 - **A command can see that a file outside the decks is there, and can change its rights.** It cannot read it or change what is in it.
 - **The network is not walled.**
 - **A deck on `/` is no wall at all.**

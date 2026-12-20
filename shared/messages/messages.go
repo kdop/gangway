@@ -75,6 +75,7 @@ const (
 	TypeEnded        = "ended"
 	TypeTimeUp       = "time_up"  // the session's time is up
 	TypeExtended     = "extended" // the user extended the session
+	TypeDecks        = "decks"    // the user added a deck: all the decks of the session
 
 	// From the controller.
 	TypeSessionOK = "session_ok"
@@ -165,6 +166,12 @@ type Message struct {
 
 	// extended: the time the session has left, in seconds
 	SecondsLeft int `json:"seconds_left,omitempty"`
+
+	// session_start, decks: the decks of the session, each as a full path,
+	// a colon and its mode. Only the host sends them, and only the AI
+	// reads them: no deck is ever taken from a message. A pointer, so that
+	// two messages can still be compared.
+	Decks *[]string `json:"decks,omitempty"`
 }
 
 // MaxMessageBytes is the largest message either side sends or takes. A

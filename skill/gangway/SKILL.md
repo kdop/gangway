@@ -34,6 +34,8 @@ For example: `/gangway:board http://127.0.0.1:8642 gw_4f9c…`
 
    The answer holds a `caller_token`, the host's name, the limits, and `seconds_left`: how long the session still lasts. Only the person at the host can make it longer.
 
+   It also holds `decks`: the folders your commands can reach, such as `/var/log:r`. `:r` means read and run, `:rw` means write too. Read them before you ask for a command. A command reaches the decks, the system tools and its own temp folder (`$TMPDIR`), and nothing else: not `/etc`, not `/tmp`, not the home folder, unless a deck names it. When the job needs a folder that is not a deck, do not look for a way around. Tell the user which folder and why: the person at the host can add a deck, and you cannot. `GET /v1/session` shows the decks as they are now.
+
 5. Keep the caller token like the key: out of your replies and out of files. Put it in a third shell variable, and send it with every later call as a second header:
 
    ```
@@ -140,7 +142,7 @@ The person reads every command before it runs. Make that easy.
 - **No screen programs.** No `vim`, `less`, `htop`, `watch`. Read with `cat`, `head` or `sed -n`. Change a file with `sed -i`, or write it whole with a here-document.
 - **Nothing that runs forever.** Not `tail -f`: use `tail -n 50`. Not `ping host`: use `ping -c 3 host`.
 - **A program that must keep running** needs `nohup`, `&`, and its output in a file: `nohup ./app > app.log 2>&1 &`. Without the file it dies when the command ends.
-- **No `sudo`** unless the user told you it works with no password on this host. It cannot ask for one.
+- **No `sudo`.** A command can gain no rights on the host, so `sudo` does nothing.
 - **Say what you are about to do** to the user in your reply before a command that changes something, so the prompt on the host is no surprise.
 
 ## Secrets

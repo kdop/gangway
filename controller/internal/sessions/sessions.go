@@ -8,6 +8,7 @@ import (
 	"crypto/subtle"
 	"encoding/hex"
 	"errors"
+	"slices"
 	"strings"
 	"sync"
 	"time"
@@ -31,9 +32,12 @@ type Session struct {
 	// The session's time, as the host told it. Guarded by timeMu.
 	endsAt time.Time
 	timeUp bool
+
+	// The decks of the session, as the host told them. Guarded by timeMu.
+	decks []string
 }
 
-// timeMu guards the time of every session. It is held for a moment only.
+// timeMu guards the time and the decks of every session. It is held for a moment only.
 var timeMu sync.Mutex
 
 // Counts starts the count of the session's time: the host said the
@@ -58,6 +62,21 @@ func (sess *Session) Extended(now time.Time, left time.Duration) {
 	defer timeMu.Unlock()
 	sess.endsAt = now.Add(max(left, 0))
 	sess.timeUp = false
+}
+
+// SetDecks notes the decks the host said its session has.
+func (sess *Session) SetDecks(decks []string) {
+	timeMu.Lock()
+	defer timeMu.Unlock()
+	sess.decks = slices.Clone(decks)
+}
+
+// Decks tells the decks of the session. They are what the host said: the
+// controller keeps no wall.
+func (sess *Session) Decks() []string {
+	timeMu.Lock()
+	defer timeMu.Unlock()
+	return slices.Clone(sess.decks)
 }
 
 // Time tells how many seconds the session has left, and whether its time

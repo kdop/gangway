@@ -38,6 +38,7 @@ Sends nothing but the key. Gives back the caller token and the state of the sess
   "host": "web-3",
   "seconds_left": 1740,
   "time_up": false,
+  "decks": ["/var/log:r", "/srv/app:rw"],
   "limits": { "command_seconds": 60, "output_bytes": 102400, "answer_seconds": 60 },
   "requests": { "waiting": 0, "max_waiting": 20, "running": null }
 }
@@ -60,6 +61,7 @@ No session ID is passed. The key in the header names the session: one key belong
   "host": "web-3",
   "seconds_left": 1210,
   "time_up": false,
+  "decks": ["/var/log:r", "/srv/app:rw"],
   "limits": { "command_seconds": 60, "output_bytes": 102400, "answer_seconds": 60 },
   "requests": { "waiting": 1, "max_waiting": 20, "running": "r_81c2" }
 }
@@ -67,6 +69,7 @@ No session ID is passed. The key in the header names the session: one key belong
 
 - `seconds_left` is the time until the session's time is up. It does not count extensions the user may give later.
 - `time_up` is true once the time is up. New requests are refused from then on (`LEN-06`).
+- `decks` are the folders a command can reach, each as a full path, a colon and its mode. It is what the host said last. A deck that was skipped is not in it, and neither is the base (`DECK-14`).
 - `requests` tells how many requests wait in line, how many may, and the `id` of the command that runs now, if one does. An AI that lost track of a running command finds its `id` here.
 - `hello` gives back this same body, plus the caller token.
 
@@ -277,6 +280,15 @@ The first three ask or narrow. The address gives a controller that was taken ove
 | cli-tool | `extended` | The seconds left | "The user extended the session" |
 
 These two only inform. The controller uses them for `GET /v1/session` and for the dashboard. It cannot answer them.
+
+### The decks
+
+| From | Message | Holds | Meaning |
+|---|---|---|---|
+| cli-tool | `session_start` | `decks`, with the rest of the start | "These are the decks of my session" |
+| cli-tool | `decks` | `decks`: the whole list | "The user added a deck. These are the decks now" |
+
+The decks only inform too. The controller keeps the last list and gives it in the answers to hello and to `GET /v1/session` (`DECK-14`). It keeps no wall. No message to the cli-tool holds a deck that counts: the cli-tool reads no `decks` from the controller, and drops a kind of message it does not know (`DECK-13`).
 
 - `session_start` carries the length in whole seconds, as `length_seconds`. A `session_start` with no length above zero is refused: every session has an end.
 - The controller counts `seconds_left` by its own clock, from the length in `session_start` and from the seconds in the last `extended`.

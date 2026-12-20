@@ -5,6 +5,7 @@ package loop
 
 import (
 	"io"
+	"slices"
 	"strings"
 	"time"
 	"unicode/utf8"
@@ -34,6 +35,8 @@ type Conn interface {
 	gate.Sender
 	runner.Sender
 	session.Sender
+	// Decks says which decks the session has now.
+	Decks(decks []string)
 	// Close tells the controller that the session ends, and why.
 	Close(reason string)
 }
@@ -252,6 +255,7 @@ func (l *Loop) typeDeck(key []byte) {
 			return
 		}
 		l.decks = append(l.decks, deck)
+		l.conn.Decks(slices.Clone(l.decks))
 		l.log.Session("deck added: " + deck)
 		l.term.Notes(append([]string{"Deck added: " + deck + ". It holds from the next command on."}, warnings...)...)
 		l.check()

@@ -657,6 +657,53 @@ func TestUNITCONNECTION23_NoMessageExtends(t *testing.T) {
 	rec.none(t)
 }
 
+// UNIT-CONNECTION-24. Requirement: DECK-14, DECK-13.
+func TestUNITCONNECTION24_TheDecksAreToldAndNeverTaken(t *testing.T) {
+	// session_start names the decks of the session.
+	c := newController(t)
+	rec := newRecorder()
+	with := startA
+	with.Decks = []string{"/var/log:r", "/srv/app:rw"}
+	done := make(chan dialed, 1)
+	go func() {
+		conn, address, err := Dial(context.Background(), http.DefaultClient, c.srv.URL, with, rec)
+		done <- dialed{conn, err, address}
+	}()
+	ws := c.accept(t)
+	raw := readRaw(t, ws)
+	if !strings.Contains(raw, `"decks":["/var/log:r","/srv/app:rw"]`) {
+		t.Fatalf("session_start is %s, want the two decks in it", raw)
+	}
+	write(t, ws, `{"type":"session_ok"}`)
+	d := await(t, done)
+	if d.err != nil {
+		t.Fatal(d.err)
+	}
+	t.Cleanup(func() {
+		ws.CloseNow()
+		d.conn.Close("test")
+	})
+
+	// After an add, all the decks are told again.
+	d.conn.Decks([]string{"/var/log:r", "/srv/app:rw", "/etc:r"})
+	if got := readRaw(t, ws); got != `{"type":"decks","decks":["/var/log:r","/srv/app:rw","/etc:r"]}` {
+		t.Fatalf("the controller got %s", got)
+	}
+	d.conn.Decks(nil)
+	if got := readRaw(t, ws); got != `{"type":"decks","decks":[]}` {
+		t.Fatalf("the controller got %s", got)
+	}
+
+	// No message of the controller is a deck: none becomes an event.
+	write(t, ws, `{"type":"decks","decks":["/:rw"]}`)
+	write(t, ws, `{"type":"add_deck","decks":["/:rw"],"deck":"/:rw"}`)
+	write(t, ws, `{"type":"session_ok","decks":["/:rw"]}`)
+	rec.none(t)
+	write(t, ws, `{"type":"request","id":"r2","kind":"command","command":"ls","decks":["/:rw"],"deck":"/:rw"}`)
+	rec.want(t, "request r2 ls")
+	rec.none(t)
+}
+
 func TestDesignAndGoTestsMatch(t *testing.T) {
 	designcheck.Match(t, "UNIT-CONNECTION", "connection_test.go")
 }

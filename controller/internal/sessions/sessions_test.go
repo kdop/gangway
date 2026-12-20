@@ -304,6 +304,34 @@ func TestUNITSESSIONS16_TheTimeOfOneSessionIsNotTheTimeOfAnother(t *testing.T) {
 	wantTime(t, other, start, 1800, false)
 }
 
+// UNIT-SESSIONS-17. Requirement: DECK-14.
+func TestUNITSESSIONS17_TheDecksOfASession(t *testing.T) {
+	_, one := withK(t)
+	other := session(keyK)
+	if got := one.Decks(); len(got) != 0 {
+		t.Fatalf("a new session has the decks %q", got)
+	}
+	told := []string{"/var/log:r", "/srv/app:rw"}
+	one.SetDecks(told)
+	// The session keeps its own list, and gives a list of its own.
+	told[0] = "/:rw"
+	got := one.Decks()
+	if fmt.Sprint(got) != "[/var/log:r /srv/app:rw]" {
+		t.Fatalf("the decks are %q", got)
+	}
+	got[0] = "/:rw"
+	if fmt.Sprint(one.Decks()) != "[/var/log:r /srv/app:rw]" {
+		t.Fatalf("the decks changed from outside: %q", one.Decks())
+	}
+	if len(other.Decks()) != 0 {
+		t.Fatalf("another session got the decks %q", other.Decks())
+	}
+	one.SetDecks([]string{"/etc:r"})
+	if fmt.Sprint(one.Decks()) != "[/etc:r]" {
+		t.Fatalf("the decks are %q, want the ones told last", one.Decks())
+	}
+}
+
 func TestDesignAndGoTestsMatch(t *testing.T) {
 	designcheck.Match(t, "UNIT-SESSIONS", "sessions_test.go")
 }

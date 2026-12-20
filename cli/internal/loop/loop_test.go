@@ -41,6 +41,7 @@ type world struct {
 	stimers []sessionTimer // the timers of the session's clock
 
 	added []string // the decks that were added
+	told  []string // each list of decks that was sent to the controller
 }
 
 type sessionTimer struct {
@@ -57,8 +58,9 @@ func (w *world) StillRunning(id string)    { w.sent = append(w.sent, "still_runn
 func (w *world) Ended(id string, r runner.Result) {
 	w.sent = append(w.sent, fmt.Sprintf("ended %s %s %d", id, r.How, r.ExitCode))
 }
-func (w *world) Close(reason string) { w.closed = append(w.closed, reason) }
-func (w *world) TimeUp()             { w.sent = append(w.sent, "time_up") }
+func (w *world) Close(reason string)  { w.closed = append(w.closed, reason) }
+func (w *world) TimeUp()              { w.sent = append(w.sent, "time_up") }
+func (w *world) Decks(decks []string) { w.told = append(w.told, fmt.Sprint(decks)) }
 func (w *world) Extended(seconds int) {
 	w.sent = append(w.sent, fmt.Sprint("extended ", seconds))
 }
@@ -939,7 +941,7 @@ func TestUNITLOOP28_AtTheMaximumARunningCommandIsNotKilled(t *testing.T) {
 	w.wantStarts(t, "echo a")
 }
 
-// UNIT-LOOP-33. Requirement: DECK-12.
+// UNIT-LOOP-33. Requirement: DECK-12, DECK-14.
 func TestUNITLOOP33_TheUserTypesADeck(t *testing.T) {
 	w := live(t)
 	w.press("d")
@@ -985,6 +987,10 @@ func TestUNITLOOP33_TheUserTypesADeck(t *testing.T) {
 	w.press("d/home:rw\r")
 	if !strings.HasSuffix(w.screen.String(), "\n  Deck added: /home:rw. It holds from the next command on.\n  warning: one\n  warning: two\n") {
 		t.Fatalf("the screen ends with %q", w.screen.String())
+	}
+	// The controller is told all the decks after each add, for the AI.
+	if want := "[[/srv/app:rw] [/srv/app:rw /yn/yes:r] [/srv/app:rw /yn/yes:r /ac:r] [/srv/app:rw /yn/yes:r /ac:r /home:rw]]"; fmt.Sprint(w.told) != want {
+		t.Fatalf("the controller was told %q, want %s", w.told, want)
 	}
 }
 
@@ -1036,6 +1042,9 @@ func TestUNITLOOP34_ADeckThatIsNotAdded(t *testing.T) {
 	over.press("d/srv:r\r")
 	if len(over.added) != 0 || strings.Contains(over.screen.String(), "Add deck") {
 		t.Fatal("a deck was typed after the end of the session")
+	}
+	if len(w.told) != 0 || len(none.told) != 0 || len(over.told) != 0 {
+		t.Fatalf("the controller was told decks that were not added: %q %q %q", w.told, none.told, over.told)
 	}
 }
 
