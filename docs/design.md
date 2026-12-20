@@ -785,6 +785,7 @@ Each test runs the real `connection` against a controller inside the test: a sma
 1. The starting values, fixed in the code. They are the ones in the "Settings" table of `requirements.md`.
 2. The user's file, `~/.config/gangway/settings`, if it is there. A value in it takes the place of the starting value. If `XDG_CONFIG_HOME` is set, the file is `gangway/settings` under that folder.
 3. The start option `--length`, which `start` reads. It takes the place of `SESSION_LENGTH` for one session.
+   The start option `--deck` works the same way: when it is given, even once, the `DECK` lines of the file do not count for that session. (`DECK-08`)
 4. The admin file, `/etc/gangway/settings`, if it is there. It holds bounds, not values: what the layers above ask for is cut to them.
 
 The folders that may be granted are not built yet, so the admin file holds one bound: `SESSION_MAX`.
@@ -798,6 +799,7 @@ MAX_WAITING_REQUESTS = 10
 ```
 
 - One setting on a line: the name, `=`, the value. Spaces around them do not count. Empty lines are skipped.
+- A deck is written as for `--deck`: a full path, a colon, and `r` or `rw`. In the file the path may also start with `~/`, or be `~` alone, for the home folder of the user. One deck on a line, and one `DECK` line for each deck. (`DECK-07`)
 - A time is a number with a unit: `500ms`, `90s`, `2m`.
 - A size is a whole number with a unit: `500KB`, `10MB`. 1KB is 1000 bytes.
 
@@ -830,10 +832,11 @@ SESSION_MAX = 2h
 | `EXTEND_WAIT` | Time | More than zero |
 | `LOG_FILE_SIZE` | Size | 1KB or more |
 | `LOG_FILES_KEPT` | Number | From 1 to 100 |
+| `DECK` | Deck | A full path or one from `~/`, a colon, and `r` or `rw`. May come more than once |
 
 ### Rules the code must keep
 
-- **A file with a mistake stops the start.** An unknown name, a name set twice, a line with no `=`, or a value that does not fit is an error that names the line. The cli-tool does not start on a guess: a mistyped name would otherwise leave a limit at a value the user did not mean.
+- **A file with a mistake stops the start.** An unknown name, a name other than `DECK` set twice, a line with no `=`, or a value that does not fit is an error that names the line. The cli-tool does not start on a guess: a mistyped name would otherwise leave a limit at a value the user did not mean.
 - **All or nothing.** When the file has a mistake, no value from it is used.
 - **The file is only read.** `settings` never writes it and never makes it. The same holds for the admin file and its folder: the code that reads them opens one file, for reading, and uses nothing that can write. (`SET-02`)
 - **The place of the admin file is fixed in the program.** No setting, no start option and nothing in the surroundings of the program moves it or switches it off. An approved command runs as the user and could set any of those. (`SET-01`)
@@ -867,6 +870,7 @@ SESSION_MAX = 2h
 | UNIT-SETTINGS-20 | `SET-01`, `SET-04` | A maximum of 20 minutes | Ask for one hour, for a nanosecond above 20 minutes, for 20 minutes, for 10 minutes | 20 minutes and "cut" for the first two. The length asked for and "not cut" for the others |
 | UNIT-SETTINGS-21 | `SET-01` | A user's file that sets `SESSION_MAX` | Read | An error that names the line, the name and the admin file |
 | UNIT-SETTINGS-22 | `SET-01`, `SET-02` | `GANGWAY_TEST_ADMIN_FOLDER` is set. The code of `settings` | Ask where the admin folder is. Search the code that reads it | `/etc/gangway`, owned by root, whatever the surroundings say. The file that fixes the place uses no package, and the test build's file is in the test build only. The reading code does not read the surroundings, opens one file for reading, and uses nothing that can write, make, remove, rename or change the rights of a file |
+| UNIT-SETTINGS-23 | `DECK-07` | A file with four `DECK` lines between other settings: a plain one, one from `~/` with a space, a comma and a colon in its path, `~` alone, and one whose path ends in `/` | Read. Then read a file with no `DECK` line. Then files with a deck that has a wrong mode, no mode, no full path, a `~` that is not the home folder of the user, or no path. Then a file with two `DECK` lines and another name set twice | The four decks in the order of the file, with the home folder in place of `~`, and the other setting too. No deck for the second file. An error each time that names the file, the line and the deck, and says how a deck is written, and no value of that file is used. The other name set twice is still an error |
 | UNIT-SETTINGS-23 | `LOG-05` | A file where `LOG_FILE_SIZE` is, one by one: `1KB`, `1000B`, `500KB`, `10MB`, `10 MB`, `2GB`. Then: empty, a number with no unit, a unit in small letters, a unit alone, below zero, with a plus sign, with a point, zero, less than 1KB, an unknown unit, a number too large to hold. Then `LOG_FILES_KEPT` as: empty, 0, below zero, 101, a word, a number with a point | Read | The size in bytes each time. Then an error each time, with the line and the name |
 
 ## `log`
@@ -1098,7 +1102,7 @@ A session, in order:
 1. Refuse to go on as root. Say why. (`HOST-01`)
 2. Refuse to go on when the input or the output is not a terminal. Say why. (`HOST-02`)
 3. Read the settings: the user's file, then the admin file. A mistake in either stops here, with the line. So does an admin file that cannot be trusted or read. (`SET-05`)
-   With decks: ask `wall` whether the host can keep the wall, and stop with the reason if not. Then make the wall. From then on every command runs behind it. With no deck there is no wall. (`DECK-01`, `DECK-15`)
+   Then the decks: the ones of `--deck`, or with none the `DECK` lines of the file. With no deck at all, say so and stop. Ask `wall` whether the host can keep the wall, and stop with the reason if not. Make the wall. When every deck was skipped because its path is not there, name them and stop. From then on every command runs behind the wall. (`DECK-01`, `DECK-09`, `DECK-10`, `DECK-15`)
 4. Pick the road: Tailscale with the auth key of `login`, or localhost. With no auth key, say to run `login` and stop. (`HOST-06`)
 5. Pick the look from the surroundings, and write the banner and the line that says the cli-tool connects (`SHOW-06`). Then `network` joins. On failure, say so and stop.
 6. Make the session and its key.
@@ -1183,6 +1187,7 @@ Go cannot run code of its own between the start of a new process and the load of
 - **The kernel must be able to shut the emptying of a file.** Landlock can do that from kernel 6.2 on. An older Landlock would let a command empty any file of the user, so a host with one is not supported. (`DECK-15`)
 - **What a newer kernel can shut is shut too.** From kernel 6.10 on, the wall also shuts the device calls on a device file outside an `rw` deck.
 - **The wall is about files only.** It does not shut the network, and it does not stop a command that asks a program outside the wall to do the work.
+- **Only the test build can act as a host with no Landlock.** One acceptance test needs such a host. A program built with the tag `gangwaytest` says that the kernel has no Landlock when `GANGWAY_TEST_NO_LANDLOCK` is `1`. No other build holds that code, and no setting, option or variable takes the wall away from any other build. (`DECK-15`)
 
 Known limits: a command can see that a file outside the decks is there, and can change the rights of such a file when the user owns it. Landlock has no rule for either.
 
@@ -1203,6 +1208,7 @@ Tests 03 to 09 and 11 put up the real wall, with real commands in scratch folder
 | UNIT-WALL-09 | `DECK-01` | The scratch host | List the open files of a command, behind the wall and with no wall | The same both times. No open file of a deck |
 | UNIT-WALL-10 | `DECK-15` | | Ask whether the host is supported, for a kernel that does not know Landlock, one that has it switched off, Landlock 1 and 2, Landlock 3 and newer, and an error of another kind | "No Landlock" for the first two, "too old" for 1 and 2, no error from 3 on, an error for the last |
 | UNIT-WALL-11 | `DECK-01` | The scratch host | Start the second copy with no words, with no command, with a mode that is not `r` or `rw`, and with more modes than open files | Exit code 126 and the reason each time. The command has not run |
+| UNIT-WALL-12 | `DECK-15` | The code of `wall` | Search it | The file that says whether the program acts as on a host with no Landlock says no, as fixed text with no package, and is in every build but the test build. The file that reads the surroundings is in the test build only |
 
 ## `secrets`
 

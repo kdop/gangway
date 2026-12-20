@@ -98,8 +98,9 @@ const Usage = `How to start gangway:
 With a session:
   --length <time>            how long the session lasts, such as 45m or 2h, in place of SESSION_LENGTH
   --deck <path>:<mode>       a folder that a command may reach, such as /var/log:r to read and run,
-                             or /srv/app:rw to write too. Once for each folder. A command then
-                             reaches the decks and nothing else`
+                             or /srv/app:rw to write too. Once for each folder. A command reaches
+                             the decks and nothing else. A session needs one deck at least, from
+                             here or from DECK lines in the settings file`
 
 // Choice is what the words after the program's name ask for.
 type Choice struct {
@@ -207,22 +208,29 @@ func Run(args []string, stdin, stdout *os.File, stderr io.Writer) int {
 	if err != nil {
 		return fail(err)
 	}
-	// With decks, every command runs behind the wall.
-	var around *wall.Wall
+	// Every command runs behind the wall. The decks are the ones of the
+	// start options, or with none the ones of the file.
+	wanted := choice.Decks
+	if len(wanted) == 0 {
+		wanted = s.Decks
+	}
+	if len(wanted) == 0 {
+		return fail(fmt.Errorf("no deck was given, so a command could reach nothing. Name each folder a command may reach with --deck, such as --deck /var/log:r, or with a DECK line in %s", path))
+	}
+	if err := wall.Supported(); err != nil {
+		return fail(err)
+	}
+	around, left := wall.Open(wanted)
 	var decks, skipped []string
-	if len(choice.Decks) > 0 {
-		if err := wall.Supported(); err != nil {
-			return fail(err)
+	for _, d := range wanted {
+		if slices.Contains(left, d) {
+			skipped = append(skipped, d.String())
+		} else {
+			decks = append(decks, d.String())
 		}
-		var left []wall.Deck
-		around, left = wall.Open(choice.Decks)
-		for _, d := range choice.Decks {
-			if slices.Contains(left, d) {
-				skipped = append(skipped, d.String())
-			} else {
-				decks = append(decks, d.String())
-			}
-		}
+	}
+	if len(decks) == 0 {
+		return fail(fmt.Errorf("every deck was skipped, because its path is not there: %s. No deck is left, so a command could reach nothing", strings.Join(skipped, ", ")))
 	}
 	host, _ := os.Hostname()
 	asked := s.SessionLength

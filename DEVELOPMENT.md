@@ -24,7 +24,7 @@ No Tailscale is needed for this. Use two terminals.
 
 ```
 cd controller && go run . -local
-cd cli && go run ./cmd/gangway --local
+cd cli && go run ./cmd/gangway --local --deck /var/log:r
 ```
 
 The cli-tool prints a line that starts with `/gangway:board`. Paste it to an AI that has the skill.

@@ -14,6 +14,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"slices"
 	"strconv"
 	"strings"
 	"sync"
@@ -128,6 +129,9 @@ type world struct {
 	// ownTerminal makes the terminal of the test the one that /dev/tty names
 	// for the cli-tool and its commands.
 	ownTerminal bool
+	// noDeck leaves the DECK line out of the settings file. The tests that
+	// are not about decks run with one deck for all of the host.
+	noDeck bool
 
 	length  string    // the length asked for at the start of the cli-tool. Empty: none
 	admin   string    // the text of the admin file. Empty: there is no admin folder
@@ -261,6 +265,10 @@ func (w *world) startCli(settings []string) {
 		lines = append(lines, "PROMPT_MIN_SHOW = "+promptMinShow.String())
 	}
 	lines = append(lines, settings...)
+	if !w.noDeck && !hasSetting(settings, "DECK") && !slices.Contains(w.cliArgs, "--deck") {
+		// Last, so that the lines of the test keep their numbers.
+		lines = append(lines, "DECK = /:rw")
+	}
 	if err := os.MkdirAll(filepath.Join(config, "gangway"), 0o700); err != nil {
 		t.Fatal(err)
 	}

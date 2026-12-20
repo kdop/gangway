@@ -149,6 +149,7 @@ Gangway is for an AI to look into a small problem on a host. It is not for movin
 Version 0.4. A deck is a folder, or one file, that the user opens to commands. A command reaches the decks and a small base of system folders, and nothing else. The kernel keeps the wall, with Landlock, so it holds whatever the command is and whatever it starts.
 
 - The user names the decks at start, one option for each: `gangway --deck /var/log:r --deck ~/app:rw`. A deck is a full path, a colon and a mode.
+- Decks that are wanted at every start go into the settings file, as `DECK` lines, one deck on a line. When `--deck` is given, only the decks of the options count. A session can then be tighter than the saved decks, which it could not be if the two were added up.
 - The mode `r` lets a command read what is there and run it. The mode `rw` lets it also write, make, remove and rename there. There is no mode to write only: almost every tool that changes a file reads it first.
 - A deck on a folder holds all that lies under it. Landlock can only open, never shut, so a folder inside a deck cannot be left out. To hold a folder back, name its neighbors and not the folder above them.
 - The base is always open, or no plain tool would run: `/usr`, `/bin`, `/sbin`, `/lib` and `/lib64` to read and run, `/proc`, `/dev/urandom` and `/dev/zero` to read, and `/dev/null` to read and write.
@@ -158,8 +159,9 @@ Version 0.4. A deck is a folder, or one file, that the user opens to commands. A
 - A link or a `..` in a path does not lead out: the kernel guards the real file.
 - Behind the wall a command can gain no rights, so `sudo` does nothing there.
 - A host whose kernel has no Landlock, or one older than kernel 6.2, is not supported.
+- With no deck there is no session: the cli-tool says so and stops. A deck whose path is not there is skipped, and the screen names it. When no deck is left, there is no session either.
 
-Still to come in version 0.4: decks in the settings file, no session with no deck, a temp folder for each session, a warning for a deck that holds Gangway's own files, adding a deck in a live session, and telling the AI the decks. Until then a session with no `--deck` has no wall.
+Still to come in version 0.4: a temp folder for each session, a warning for a deck that holds Gangway's own files, adding a deck in a live session, and telling the AI the decks.
 
 What the wall does not hold:
 

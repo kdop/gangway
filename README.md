@@ -19,7 +19,7 @@ To run the tests yourself, or to work on the code, see [DEVELOPMENT.md](DEVELOPM
 On the remote machine, the host, you start a session and paste one line to the AI:
 
 ```
-$ gangway
+$ gangway --deck /var/log:r --deck ~/app:rw
    ____
   / ___| __ _ _ __   __ ___      ____ _ _   _
  | |  _ / _` | '_ \ / _` \ \ /\ / / _` | | | |
@@ -33,6 +33,9 @@ $ gangway
   session   30 min, then you are asked to extend
   network   connected over Tailscale
   log       /tmp/gangway-220257878/session.txt
+  decks     /var/log:r
+            /home/kks/app:rw
+            a command reaches these and nothing else
 
   Paste this line to the AI:
 
@@ -108,10 +111,10 @@ gangway-controller -local
 
 **3. Start a session**
 
-In terminal 2:
+In terminal 2, with a deck: the folder that a command may reach, here `/var/log` to read.
 
 ```
-gangway --local
+gangway --local --deck /var/log:r
 ```
 
 It prints a line such as `/gangway:board http://127.0.0.1:8642 gw_4f9c…`.
@@ -184,22 +187,25 @@ Store the hosts' key, once. Then start a session:
 
 ```
 gangway login
-gangway
-```
-
-For another length than 30 minutes: `gangway --length 45m`.
-
-To keep the commands inside the folders of the job, name those folders as decks:
-
-```
 gangway --deck /var/log:r --deck ~/app:rw
 ```
 
-A deck is a full path, a colon and a mode. `:r` lets a command read what is there and run it. `:rw` lets it write there too. A command then reaches the decks, the system folders it needs to run, and nothing else: not your home folder, not `/etc`, not the terminal. The kernel keeps this wall, with Landlock, so it needs a kernel from 6.2 on. The terminal shows the decks when the session starts.
+A session needs at least one deck: a folder that a command may reach. A deck is a full path, a colon and a mode. `:r` lets a command read what is there and run it. `:rw` lets it write there too. A command then reaches the decks, the system folders it needs to run, and nothing else: not your home folder, not `/etc`, not the terminal. The kernel keeps this wall, with Landlock, so it needs a kernel from 6.2 on. The terminal shows the decks when the session starts.
 
 A safe habit: give a wide folder as `:r`, and `:rw` only to the folder you work on. A deck on your whole home folder opens the auth key and the `gangway` program to every command.
 
-With no `--deck` there is no wall, and a command reaches all that you can.
+To use the same decks at every start, write them into `~/.config/gangway/settings`, one on a line:
+
+```
+DECK = /var/log:r
+DECK = ~/app:rw
+```
+
+When `--deck` is given, only the decks of the options count, and the ones of the file do not.
+
+With no deck at all the cli-tool does not start a session, and says so. A deck whose folder is not there is skipped, and the terminal names it.
+
+For another length than 30 minutes: `gangway --length 45m`.
 
 **4. Paste the line to the AI**
 
@@ -267,7 +273,7 @@ To get a newer skill later: `/plugin marketplace update gangway`.
 
 ### System requirements
 
-Both programs run on **Linux**, on x86_64 or aarch64. You need no root.
+Both programs run on **Linux**, on x86_64 or aarch64. You need no root. The host of the cli-tool needs a kernel from 6.2 on, with Landlock switched on, as it is on the usual systems.
 
 ### Read the script first, or install a set version
 
@@ -340,7 +346,7 @@ The skill, in Claude Code:
 ## Known limits
 
 - **A command you approved can make later commands run without your approval.** A command runs as you, on your terminal. It can write on the screen of the cli-tool and cover a real prompt with other text. On a kernel that allows it, or inside `tmux` or `screen`, it can press a key for you. It can replace the cli-tool file, so the next start runs another program. Read every command to its end, refuse one you do not understand, and use Gangway only on a machine you can afford to lose. Read more: [SECURITY.md](SECURITY.md#known-holes).
-- **Decks narrow that, and do not end it.** With `--deck`, a command cannot write on the terminal, and cannot replace the cli-tool file unless a deck holds it. But all that a deck holds is open. A command can ask a program that already runs outside the wall, such as `docker` or `systemctl`, to do the work. It can see that a file outside the decks is there, and change the rights of such a file. The network is not walled. A tool that is not in a system folder, such as one in `~/.local/bin`, runs only when a deck holds it, and `sudo` does nothing.
+- **Decks narrow that, and do not end it.** A command cannot write on the terminal, and cannot replace the cli-tool file unless a deck holds it. But all that a deck holds is open. A command can ask a program that already runs outside the wall, such as `docker` or `systemctl`, to do the work. It can see that a file outside the decks is there, and change the rights of such a file. The network is not walled. A tool that is not in a system folder, such as one in `~/.local/bin`, runs only when a deck holds it, and `sudo` does nothing.
 - **AI on the web cannot use it as it is.** The AI must be able to send a POST request with the key in a header. A tool with a shell can, such as Claude Code. A chat on the web usually can only read a web address.
 - **No throttling, DDOS protection of any kind is implemented yet.
 

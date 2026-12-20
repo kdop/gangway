@@ -3,12 +3,14 @@ package settings
 import (
 	"os"
 	"path/filepath"
+	"reflect"
 	"regexp"
 	"strconv"
 	"strings"
 	"testing"
 	"time"
 
+	"github.com/kdop/gangway/cli/internal/wall"
 	"github.com/kdop/gangway/shared/designcheck"
 )
 
@@ -35,7 +37,7 @@ func wantError(t *testing.T, text string, words ...string) {
 			t.Fatalf("the error %q does not hold %q", err, w)
 		}
 	}
-	if got != Default() {
+	if !reflect.DeepEqual(got, Default()) {
 		t.Fatalf("a value from a file with a mistake was used: %+v", got)
 	}
 }
@@ -46,7 +48,7 @@ func TestUNITSETTINGS01_TheStartingValues(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got != Default() {
+	if !reflect.DeepEqual(got, Default()) {
 		t.Fatalf("with no file the values are %+v, want the starting values", got)
 	}
 
@@ -122,7 +124,7 @@ LOG_FILES_KEPT=9
 		LogFileSize:        3 * 1000 * 1000,
 		LogFilesKept:       9,
 	}
-	if got != want {
+	if !reflect.DeepEqual(got, want) {
 		t.Fatalf("got %+v, want %+v", got, want)
 	}
 }
@@ -245,6 +247,39 @@ func TestUNITSETTINGS23_TheSizeAndTheNumberOfLogFiles(t *testing.T) {
 	}
 	for _, value := range []string{"", "0", "-1", "101", "two", "1.5"} {
 		wantError(t, "LOG_FILES_KEPT = "+value, "line 1", "LOG_FILES_KEPT")
+	}
+}
+
+// UNIT-SETTINGS-23. Requirement: DECK-07.
+func TestUNITSETTINGS23_TheDecksOfTheFile(t *testing.T) {
+	t.Setenv("HOME", "/home/someone")
+	got, err := Load(write(t, "DECK = /var/log:r\nSESSION_LENGTH = 10m\nDECK = ~/my app, v:2:rw\n  DECK   =   ~:r  \nDECK = /srv/:rw\n"))
+	want := []wall.Deck{{Path: "/var/log"}, {Path: "/home/someone/my app, v:2", Write: true}, {Path: "/home/someone"}, {Path: "/srv", Write: true}}
+	if err != nil || !reflect.DeepEqual(got.Decks, want) || got.SessionLength != 10*time.Minute {
+		t.Fatalf("got %+v and %v, %v, want %+v", got.Decks, got.SessionLength, err, want)
+	}
+	// With no DECK line there is no deck.
+	if got, err := Load(write(t, "SESSION_LENGTH = 10m\n")); err != nil || got.Decks != nil {
+		t.Fatalf("got %+v, %v, want no deck", got.Decks, err)
+	}
+	// A deck that is written wrong: the error names the file, the line and
+	// the deck, and no value of the file is used.
+	for _, deck := range []string{"/var/log:w", "/var/log", "/var/log:", "log:r", "./log:r", "~log:r", "~someone/log:r", ":r", ""} {
+		path := write(t, "SESSION_LENGTH = 10m\nDECK = /srv:r\nDECK = "+deck+"\n")
+		got, err := Load(path)
+		if err == nil || !strings.Contains(err.Error(), path+", line 3: ") || !strings.Contains(err.Error(), wall.HowToWrite) {
+			t.Fatalf("the deck %q gave %v, want an error with the file, the line and how a deck is written", deck, err)
+		}
+		if deck != "" && !strings.Contains(err.Error(), "DECK "+deck+" is not a deck") {
+			t.Fatalf("the deck %q gave %v, want an error that names it", deck, err)
+		}
+		if !reflect.DeepEqual(got, Default()) {
+			t.Fatalf("the deck %q: values of a file with a mistake were used: %+v", deck, got)
+		}
+	}
+	// Every other name may still come once only.
+	if _, err := Load(write(t, "DECK = /a:r\nDECK = /b:r\nKILL_WAIT = 1s\nKILL_WAIT = 2s\n")); err == nil || !strings.Contains(err.Error(), "line 4: KILL_WAIT is set twice") {
+		t.Fatalf("a name set twice gave %v", err)
 	}
 }
 
