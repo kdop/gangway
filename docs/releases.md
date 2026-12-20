@@ -11,6 +11,7 @@ Rule for every version: the gate exists before the first command runs. No versio
 | 0.1 | Released | The first version: one host, one user, each command approved by hand |
 | 0.2 | Released | The install script also installs the controller. The skill is a Claude Code plugin |
 | 0.3 | Built | The install says which version it installed, and names `login` only when no auth key is stored. A command cannot attach to the running cli-tool as a debugger, nor write into its memory |
+| 0.4 | Planned | Decks: a command reaches only the folders the user opens to it. The kernel keeps the wall, with Landlock |
 
 A state is one of three. "Planned": its requirements are written and not all are built. "Built": every requirement of it has its tests, and it is on `main`. "Released": it has a tag and its files are on the releases page.
 
@@ -42,6 +43,13 @@ Two requirements are in it in part:
 - **The install names `login` only when it is needed.** With a stored auth key, the next step it names is the start of the program. (`INS-10`)
 - **The cli-tool closes itself to a command.** The kernel refuses a command that attaches to the running cli-tool as a debugger or writes into its memory. (`HOLD-03`)
 
+## 0.4
+
+- **Decks.** The user names the folders a command may reach, each to read or to read and write, with `--deck` or in the settings file. With no deck there is no session. A small base is always open, so that plain tools run. (`DECK-01` to `DECK-11`)
+- **A deck added in a live session.** The person at the terminal presses `d` and types it. The AI and the controller cannot add one. (`DECK-12`, `DECK-13`)
+- **The AI is told the decks.** (`DECK-14`)
+- **A host with no Landlock is not supported.** The cli-tool refuses to start there. (`DECK-15`)
+
 ## No version yet
 
 Their requirements are written, and say "No version yet". The order is not decided.
@@ -60,7 +68,7 @@ Always allow: for the exact command, for a program, or for a list of safe read-o
 
 Known security holes: a command that writes on the cli-tool's terminal, presses a key there, or replaces the cli-tool. `SECURITY.md` lists them.
 
-A fresh Tailscale auth key per session, folder grants (the cli-tool names the folders the AI may read), sudo, approving from the dashboard or another device, dashboard history in SQLite, a second user, showing file changes as a diff.
+A fresh Tailscale auth key per session, sudo, approving from the dashboard or another device, dashboard history in SQLite, a second user, showing file changes as a diff.
 
 ## Dropped
 
