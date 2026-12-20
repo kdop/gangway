@@ -463,6 +463,7 @@ The wording is in `ux.md`.
 - **The end of a command says how it ended.** A command that ended by itself gets a line with its exit code and the number of lines that were sent to the AI. A command that was killed gets a line that says by what. (`SHOW-02`)
 - **The decks are named at the start.** The start of a session has a row with the decks, one on a line, as the user writes them, and a line that says a command reaches these and nothing else. A deck that was skipped is named after them, with its path. (`DECK-06`, `DECK-10`)
 - **A warning is named under the decks.** When a deck holds a file of Gangway itself, a line for each thing a command can then do comes last under the decks. (`DECK-11`)
+- **The line of a deck.** `Add deck:` and what the user typed so far. While it is the last thing on screen, a new letter is written behind it. When a letter was taken away, or something else was written in between, the line is written again as a new one: nothing on screen is ever changed. The typed text is cleaned like every text from outside. (`DECK-12`)
 
 Known limit: a line of output longer than the window is folded by the terminal, and the folded part has no mark. The real prompt still comes last, under it.
 
@@ -538,6 +539,7 @@ Tests 01 to 10 are for the keys, 11 to 23 and 28 to 40 for the screen and the lo
 | UNIT-TERMINAL-40 | `LEN-03` | | Write in short form: 30 minutes, 1 minute, 2 hours, 90 minutes, 90 seconds, an hour and two seconds, and a time and a half second. Then write times that run: just under 28 minutes, just under an hour and 6 minutes, just under a minute, a minute, and under a second | `30 min`, `1 min`, `2 h`, `1 h 30 min`, `1 min 30 s`, `1 h 2 s`, and for the last one a form with its unit. Then `27 min`, `1 h 5 min`, `59 s`, `1 min` and `0 s`: a time that runs is rounded down |
 | UNIT-TERMINAL-41 | `DECK-06`, `DECK-10` | | The start of a session with two decks. With one deck and one that was skipped. With skipped decks only. With a deck whose path holds a control code. With no deck | A row `decks` with one deck on a line, then a line that says a command reaches these and nothing else. A skipped deck comes last, with its path. With skipped decks only the row says `none`. The control code does not reach the screen. With no deck there is no such row |
 | UNIT-TERMINAL-42 | `DECK-11` | | The start of a session with a deck, a skipped deck and two warnings | The warnings come last under the decks, one on a line |
+| UNIT-TERMINAL-43 | `DECK-12` | | Show the line of a deck, empty. Then with more text, twice the same, with shorter text, and after a note. Then with a control code and a line break in the text. Then, with a prompt on screen: the line, and two notes at once | Only what is new is written while the line is last on screen. Shorter text and a write in between give a new line. The control code and the line break do not reach the screen. The two notes are followed by the prompt once |
 
 ## `session`
 
@@ -1004,12 +1006,25 @@ stateDiagram-v2
 | `wait`, `stop` | `connection` | The `runner`, when the `id` is the one that runs. Else nowhere |
 | `cancel` | `connection` | `line` first: a request found there is removed, and `refused` with `ai_gone` is sent. Else the `gate` and the `runner`, which act only on their own `id` |
 | Bytes from the keyboard | The keyboard | `terminal`, which makes `key`, `ctrl_c` and `quit` of them |
-| `key` | `terminal` | The `session` while the question to extend waits. Else the `gate` |
-| `ctrl_c` | `terminal` | The `session` while the question to extend waits. The `gate` when a prompt waits. The `runner` when a command runs. With nothing in front, the session ends |
+| `key` | `terminal` | The line of a deck while the user types one. Else the `session` while the question to extend waits. Else `d` opens the line of a deck. Else the `gate` |
+| `ctrl_c` | `terminal` | While the user types a deck, the line is dropped and nothing else happens. Else the `session` while the question to extend waits. The `gate` when a prompt waits. The `runner` when a command runs. With nothing in front, the session ends |
 | `quit` | `terminal` | The session ends |
 | Output, the end of the shell, a timer | The starter, the timers | The `runner`, in every state. After the end of the shell, the `session` is told that no command runs |
 | A session timer | The session's timers | The `session`. Then, when no command runs, the `session` is told so |
 | The controller ends the session, or the connection is lost | `connection` | The session ends |
+
+### Adding a deck
+
+Only keys of the terminal add a deck. No message of the controller reaches this code, and a request carries no deck. (`DECK-12`, `DECK-13`)
+
+- `d` opens the line `Add deck:`, in every state of the gate: with nothing in front, at a prompt and while a command runs. It does not open while the question to extend waits.
+- While the line is open every key goes into it, and none to the gate. A `y` in a path is no yes. A prompt behind the line keeps waiting and its request is not answered.
+- A letter is added to the line. Backspace takes the last letter away. Any other key that is no letter is dropped. The line holds at most 4096 bytes.
+- Enter closes the line and hands the text, with the spaces at its ends cut, to `start`, which adds the deck to the wall. The screen says that the deck was added, with the warnings for it, or why it was not. An added deck is written into the log.
+- Ctrl+C closes the line and adds nothing. It does not answer a prompt, stop a command or end the session.
+- After the line closes, a prompt that waits is shown again.
+- The wall of a command is made when the command starts. So an added deck holds from the next command on, and a command that runs keeps the wall it has.
+- An added deck lives in the wall of this session only. Nothing is written into a settings file.
 
 ### When the session's time is up
 
@@ -1089,6 +1104,8 @@ The pieces are the real ones. The test holds the edges: the keyboard, the screen
 | UNIT-LOOP-30 | `LOG-06` | A log that fails when the test says so. In turn: live with nothing in front, a prompt waits, a command runs with a request behind it, and at the start | A request. A key. Output and a timer, then the command ends. Begin | Each time the screen says that the session ended because the log could not be written, and the loop ends `Over`, closed with `user`. The request that could not be logged is refused with `session_ended` and gets no prompt. The prompt is refused and a `y` runs nothing. The running command is stopped and the request behind it never runs. At the end the screen says that the log is not whole, and where it is |
 | UNIT-LOOP-31 | `LOG-01`, `KEY-03` | A loop with a real log | Begin. A request. The session timer. `y` at the question. Ctrl+C | The log holds, in order and each with the time: the start with the length, the request, `time is up`, the refusal with `time_up`, `extended` with the time left, and the end with the reason. The session key is not in the log |
 | UNIT-LOOP-32 | `SHOW-01`, `SHOW-06`, `KEY-03` | A loop with a host name that holds an Escape, a network text, and the look with signs | Begin. Ten minutes later: a request that runs, one refused with `n`, one refused with no prompt, one that runs, and one behind it. Then two Ctrl+C, and the command ends | The start is the rows of the host, cleaned, the session and the network, and the paste line, and the key is on it once. The first header says `20 min left`. The third prompt is request 3. While the command is stopped, one line says that the session ends and why. Then the line about the command, and the end: why, `12 min`, `2 run, 3 refused`, and nothing after them |
+| UNIT-LOOP-33 | `DECK-12` | A live loop with a stand-in for the wall | Press `d`, type a deck, press Enter. Then at a prompt: `d`, a path with `y` and `n` in it, Enter, then `y`. Then while the command runs: `d` and a deck with a Backspace and an arrow key in it. Then a deck that brings two warnings | `Add deck:` shows after `d`, and what is typed after it. Nothing is added before Enter. At the prompt nothing is sent for the `y` and `n` of the path, the prompt is shown again after the add, and the `y` after it starts the command. The running command is not stopped. Backspace takes one letter away and the arrow adds none. The warnings come under the line that says the deck was added |
+| UNIT-LOOP-34 | `DECK-12`, `DECK-13` | The same, with a prompt that waits | `d`, a deck, Ctrl+C. Then `n`. Then `d` with a deck the wall refuses, and `d` with an empty line. Then, at the question to extend, `d`, a deck and Enter. Then the same in a loop with no way to add a deck, and in a loop whose session has ended | Ctrl+C adds nothing, answers nothing and ends nothing: the prompt is shown again and `n` refuses it. The refused deck shows its reason. The empty line adds nothing. At the question to extend, with no way to add, and after the end, no line shows and nothing is added |
 
 ## `start`
 
@@ -1129,6 +1146,7 @@ A session, in order:
 - **Everything goes through the loop.** The keyboard, the connection, the starter, the timers and the signals each run on their own, and each hands its events to the loop. They touch no piece themselves.
 - **A signal from outside ends the session.** `TERM` and `HUP` end it the same way two Ctrl+C do, so a running command is stopped and the terminal is put back.
 - **The warnings are for the screen only.** `start` knows three files of Gangway itself: the auth key file, the settings file of the user, and the program that runs. For each deck it follows the links of both paths and looks whether the file lies in the deck. A deck that holds the key gets the warning that a command can read it. A deck to write that holds the settings file or the program gets the warning that a command can change the one or replace the other, also when the file is not there yet. The wall never asks this code: a mistake in it shows a wrong line and opens nothing. (`DECK-11`)
+- **A deck typed in a live session.** The `loop` hands the typed text here. It is read like the text of `--deck`: a full path, and no `~/`. A deck whose path is not there is refused, not skipped. The deck is added to the wall, and the warnings for it alone are given back. (`DECK-11`, `DECK-12`)
 
 ### Unit tests
 
@@ -1145,6 +1163,7 @@ A session, in order:
 | UNIT-START-09 | `HOLD-03` | The code of `start` | Search it | The file that says whether the program may stay open says no, as fixed text with no package, and is in every build but the test build. The file that reads the surroundings is in the test build only |
 | UNIT-START-10 | `DECK-06` | | Read: one `--deck`. Two, around `--local`. One with `--length`, its path ending in `/`. Then a deck with a wrong mode, with none, with a path that does not start at `/`, and the empty one. Then `--deck` as the last word, and with `login` | The decks in the order given, each with its clean path and mode. Then an error each time that names the deck and says how a deck is written, and that asks for a full path where it is not one. Then the text on how to start |
 | UNIT-START-11 | `DECK-11` | A scratch home folder with the place of the auth key, of the settings file and of the program in it. Only the program is there | Ask for the warnings of: decks beside those files, the home folder to read and to write, `/` to read and to write, a link to the home folder, the folder of the settings to read and to write, the folder of the program to read and to write, the program itself, a folder whose name starts like the home folder, two decks that hold one file each, and no deck. Then with none of the three files known | The key for every deck that holds its place. The settings and the program for a deck to write only. A link is followed. A file that is not there yet counts by its place. Nothing for the folder with the like name, for no deck, and when no file is known |
+| UNIT-START-12 | `DECK-12` | A wall, and a scratch folder that holds the place of the auth key | Add the folder as a typed deck to read, with a key file elsewhere. Add it to write. Add a deck with `:w`, with no mode, with a path not from `/`, with `~/`, and one whose folder is not there | The deck is given back as it is written, with no warning, then with the warning for the key. Each wrong one gives an error that names it and says how a deck is written. The missing one gives an error that says it is not there |
 
 ## `wall`
 

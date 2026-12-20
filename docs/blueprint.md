@@ -161,8 +161,9 @@ Version 0.4. A deck is a folder, or one file, that the user opens to commands. A
 - Behind the wall a command can gain no rights, so `sudo` does nothing there.
 - A host whose kernel has no Landlock, or one older than kernel 6.2, is not supported.
 - With no deck there is no session: the cli-tool says so and stops. A deck whose path is not there is skipped, and the screen names it. When no deck is left, there is no session either.
+- The person at the terminal can add a deck in a live session: `d`, the deck, Enter. It holds from the next command on, for that session only. A command that runs keeps the wall it started with. Only keys of the terminal do this: the AI and the controller have no way to add a deck or to widen one.
 
-Still to come in version 0.4: adding a deck in a live session, and telling the AI the decks.
+Still to come in version 0.4: telling the AI the decks.
 
 What the wall does not hold:
 

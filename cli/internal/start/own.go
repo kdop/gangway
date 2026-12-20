@@ -1,6 +1,7 @@
 package start
 
 import (
+	"fmt"
 	"os"
 	"path/filepath"
 	"strings"
@@ -79,4 +80,17 @@ func realPath(path string) string {
 func own(settingsFile, keyFile string) ownFiles {
 	program, _ := os.Executable()
 	return ownFiles{key: keyFile, settings: settingsFile, program: program}
+}
+
+// addDeck opens one more deck in the wall, from the text the user typed. It
+// gives the deck as it is written, and the warnings for it.
+func addDeck(around *wall.Wall, gangway ownFiles, text string) (string, []string, error) {
+	d, err := wall.Parse(text)
+	if err != nil {
+		return "", nil, fmt.Errorf("%s is not a deck: %w", text, err)
+	}
+	if !around.Add(d) {
+		return "", nil, fmt.Errorf("the path of %s is not there", d)
+	}
+	return d.String(), gangway.warnings([]wall.Deck{d}), nil
 }

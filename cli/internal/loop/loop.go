@@ -5,7 +5,9 @@ package loop
 
 import (
 	"io"
+	"strings"
 	"time"
+	"unicode/utf8"
 
 	"github.com/kdop/gangway/cli/internal/checks"
 	"github.com/kdop/gangway/cli/internal/gate"
@@ -86,6 +88,10 @@ type Parts struct {
 	Network string
 	// Look is how the screen is dressed.
 	Look terminal.Look
+	// AddDeck opens one more deck to the commands that start from now on.
+	// It gives the deck as it is written, and what a command can then do
+	// to the files of gangway itself. Nil: no deck can be added.
+	AddDeck func(text string) (deck string, warnings []string, err error)
 	// Decks are the decks of the session, and Skipped the ones left out
 	// because their path is not there. Both are for the screen only.
 	Decks   []string
@@ -120,6 +126,9 @@ type Loop struct {
 	decks    []string
 	skipped  []string
 	warnings []string
+	addDeck  func(text string) (string, []string, error)
+	typing   bool   // the user types a deck
+	typed    []byte // what was typed so far
 	began    time.Time
 	cause    terminal.Cause // why the session ended
 	counts   *counts
@@ -132,7 +141,7 @@ type counts struct{ ran, refused int }
 // New puts the pieces together.
 func New(p Parts) *Loop {
 	l := &Loop{conn: p.Conn, log: p.Log, session: p.Session, length: p.Length,
-		clock: p.Clock, host: p.Host, network: p.Network, decks: p.Decks, skipped: p.Skipped, warnings: p.Warnings, counts: &counts{}}
+		clock: p.Clock, host: p.Host, network: p.Network, decks: p.Decks, skipped: p.Skipped, warnings: p.Warnings, addDeck: p.AddDeck, counts: &counts{}}
 	if l.log == nil {
 		l.log = noLog{}
 	}
@@ -207,17 +216,66 @@ func (k keys) Key(key []byte) {
 	if k.l.state != Live {
 		return
 	}
+	if k.l.typing {
+		k.l.typeDeck(key)
+		return
+	}
 	if k.l.session.State() == session.Extending {
 		k.l.session.Press(key)
 		return
 	}
+	if k.l.addDeck != nil && string(key) == "d" {
+		k.l.typing, k.l.typed = true, nil
+		k.l.term.DeckLine("")
+		return
+	}
 	k.l.gate.Key(key)
+}
+
+// The most that a deck typed at the terminal may hold, in bytes.
+const longestDeck = 4096
+
+// typeDeck takes a key while the user types a deck. No key reaches the
+// gate from here: a y in a path is not a yes.
+func (l *Loop) typeDeck(key []byte) {
+	switch {
+	case len(key) == 1 && (key[0] == '\r' || key[0] == '\n'):
+		l.typing = false
+		text := strings.TrimSpace(string(l.typed))
+		if text == "" {
+			l.term.Notes("No deck was added.")
+			return
+		}
+		deck, warnings, err := l.addDeck(text)
+		if err != nil {
+			l.term.Notes("Not added: " + err.Error())
+			return
+		}
+		l.decks = append(l.decks, deck)
+		l.log.Session("deck added: " + deck)
+		l.term.Notes(append([]string{"Deck added: " + deck + ". It holds from the next command on."}, warnings...)...)
+		l.check()
+	case len(key) == 1 && (key[0] == 0x7f || key[0] == 0x08):
+		// Backspace takes the last letter away, whole.
+		if _, size := utf8.DecodeLastRune(l.typed); size > 0 {
+			l.typed = l.typed[:len(l.typed)-size]
+		}
+		l.term.DeckLine(string(l.typed))
+	case key[0] < 0x20 || key[0] == 0x7f:
+		// Any other key that is not a letter, such as an arrow.
+	case len(l.typed)+len(key) <= longestDeck:
+		l.typed = append(l.typed, key...)
+		l.term.DeckLine(string(l.typed))
+	}
 }
 
 func (k keys) CtrlC() {
 	l := k.l
 	switch {
 	case l.state != Live:
+	case l.typing:
+		l.typing = false
+		l.term.Notes("No deck was added.")
 	case l.session.State() == session.Extending:
 		l.session.CtrlC()
 	case l.gate.State() == gate.Asking:

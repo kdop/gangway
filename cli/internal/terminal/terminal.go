@@ -57,6 +57,11 @@ type Terminal struct {
 	prompt  *request.Request // the request whose prompt waits on screen
 	extend  *extend          // the question to extend that waits on screen
 
+	// The line on which the user types a deck. It is the last thing on
+	// screen only while deckLast holds: every other write ends that.
+	deckText string
+	deckLast bool
+
 	number int // the number of the last request that got a prompt
 	lines  int // the lines the running command has written
 }
@@ -343,6 +348,36 @@ func (t *Terminal) Note(text string) {
 	t.again()
 }
 
+// Notes shows lines from the cli-tool itself, and then a prompt that
+// waits, once.
+func (t *Terminal) Notes(lines ...string) {
+	for _, text := range lines {
+		t.line("  " + t.text(text))
+	}
+	t.again()
+}
+
+// addDeck stands in front of the deck that the user types.
+const addDeck = "  Add deck: "
+
+// DeckLine shows the line on which the user types a deck, with what was
+// typed so far. While that line is the last thing on screen, only what is
+// new is written. After anything else was written, or when what was typed
+// got shorter, the line is written again as a new one: the cli-tool never
+// changes what is on screen.
+func (t *Terminal) DeckLine(typed string) {
+	text := t.text(typed)
+	if t.deckLast && strings.HasPrefix(text, t.deckText) {
+		t.write(text[len(t.deckText):])
+	} else {
+		if t.midLine {
+			t.write("\n")
+		}
+		t.write(addDeck + text)
+	}
+	t.deckText, t.deckLast = text, true
+}
+
 func (t *Terminal) again() {
 	if t.prompt != nil {
 		t.drawPrompt()
@@ -463,6 +498,7 @@ func (t *Terminal) write(s string) {
 		return
 	}
 	io.WriteString(t.out, s)
+	t.deckLast = false
 	t.blank = s == "\n" && !t.midLine || strings.HasSuffix(s, "\n\n")
 	t.midLine = !strings.HasSuffix(s, "\n")
 }

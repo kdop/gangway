@@ -71,6 +71,26 @@ With decks, a row under the log names them, one on a line. A deck whose path is 
             skipped, it is not there: /srv/gone:r
 ```
 
+A deck that holds a file of Gangway itself gets a warning for each thing a command can then do, last under the decks:
+
+```
+            warning: a command can read the Tailscale auth key of this host
+```
+
+In a live session `d` opens a line to add a deck. Enter adds it, Ctrl+C drops it. While the line is open, `y` and `n` go into it and answer nothing:
+
+```
+  Add deck: /srv/app:rw
+  Deck added: /srv/app:rw. It holds from the next command on.
+```
+
+A deck that is not added says why:
+
+```
+  Add deck: /srv/gone:r
+  Not added: the path of /srv/gone:r is not there
+```
+
 On a host with a maximum, the session row says so. A length below it:
 
 ```

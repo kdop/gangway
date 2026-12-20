@@ -1,6 +1,8 @@
 package acceptance
 
 import (
+	"context"
+	"encoding/json"
 	"fmt"
 	"net"
 	"os"
@@ -13,6 +15,8 @@ import (
 	"testing"
 	"time"
 	"unsafe"
+
+	"github.com/kdop/gangway/shared/messages"
 )
 
 // deckWorld is a world whose user has three folders, log, app and
@@ -780,5 +784,307 @@ func TestDECK11_3_NoWarningForADeckBesideTheFilesOfGangway(t *testing.T) {
 	d.live()
 	if strings.Contains(d.screen.text(), "warning") {
 		t.Fatal("the screen shows a warning")
+	}
+}
+
+// addDeck types a deck at the terminal: d, the deck, Enter.
+func (d *deckWorld) addDeck(deck string) {
+	d.t.Helper()
+	d.press("d")
+	d.shows("Add deck: ")
+	d.press(deck + "\r")
+}
+
+// added fails the test unless the terminal says that the deck was added.
+func (d *deckWorld) added(deck string) {
+	d.t.Helper()
+	d.shows("Deck added: " + deck + ". It holds from the next command on.\n")
+}
+
+func TestDECK11_4_AWarningForADeckThatIsAdded(t *testing.T) {
+	d := installedInHome(t, "log:r")
+	d.warns()
+	d.addDeck(d.home + ":rw")
+	d.added(d.home + ":rw")
+	d.warns(warnKey, warnSettings, warnProgram)
+	d.live()
+}
+
+func TestDECK12_1_TheUserAddsADeck(t *testing.T) {
+	d := newDeckWorld(t, "log:r")
+	d.fails("cat "+d.private+"/file", "the file of private")
+	d.press("d")
+	d.shows("\n  Add deck: ")
+	d.press(d.private + ":r")
+	d.shows("\n  Add deck: " + d.private + ":r")
+	d.press("\r")
+	d.added(d.private + ":r")
+	if out := d.works("cat " + d.private + "/file"); out != "the file of private\n" {
+		t.Fatalf("the command printed %q", out)
+	}
+	// To read only, and for that folder only.
+	d.fails("echo more >> " + d.private + "/file")
+	d.fails("cat "+d.app+"/file", "the file of app")
+	d.unchanged(d.private)
+}
+
+func TestDECK12_2_ADeckIsAddedWhileAPromptWaits(t *testing.T) {
+	d := newDeckWorld(t, "log:r")
+	a := d.ask("cat " + d.private + "/file")
+	d.prompt(1)
+	d.addDeck(d.private + ":r")
+	d.added(d.private + ":r")
+	// The prompt is shown again, and still waits.
+	d.prompt(2)
+	a.noAnswerYet()
+	d.press("y")
+	got := a.answer()
+	got.ran(t, 0)
+	if got.Output != "the file of private\n" {
+		t.Fatalf("the command printed %q", got.Output)
+	}
+}
+
+func TestDECK12_3_KeysGoIntoTheLineOfTheDeck(t *testing.T) {
+	d := newDeckWorld(t, "log:r", "app:rw")
+	a := d.ask("touch " + d.app + "/ran")
+	d.prompt(1)
+	d.press("d")
+	d.shows("\n  Add deck: ")
+	d.press("y")
+	d.press("n")
+	d.shows("\n  Add deck: yn")
+	a.noAnswerYet()
+	if d.existsIn(d.app, "ran") {
+		t.Fatal("the command ran")
+	}
+
+	// DECK-12.4: Ctrl+C drops the line, and nothing else.
+	d.press("\x03")
+	d.shows("\n  No deck was added.\n")
+	d.prompt(2)
+	a.noAnswerYet()
+	d.live()
+	if strings.Contains(d.screen.text(), "Deck added") {
+		t.Fatal("a deck was added")
+	}
+	d.press("y")
+	a.answer().ran(t, 0)
+	if !d.existsIn(d.app, "ran") {
+		t.Fatal("after the line was dropped, y did not run the command")
+	}
+}
+
+func TestDECK12_4_CtrlCDropsTheLineOfTheDeck(t *testing.T) {
+	d := newDeckWorld(t, "log:r")
+	a := d.ask("cat " + d.private + "/file")
+	d.prompt(1)
+	d.press("d")
+	d.shows("\n  Add deck: ")
+	d.press(d.private + ":r")
+	d.shows("\n  Add deck: " + d.private + ":r")
+	d.press("\x03")
+	d.shows("\n  No deck was added.\n")
+	d.prompt(2)
+	a.noAnswerYet()
+	d.live()
+	d.press("y")
+	got := a.answer()
+	if got.State != "ended" || got.ExitCode == nil || *got.ExitCode == 0 || strings.Contains(got.Output, "the file of private") {
+		t.Fatalf("the deck that was dropped is open: %d %s", got.Status, got.Body)
+	}
+}
+
+func TestDECK12_5_ADeckThatIsNotAdded(t *testing.T) {
+	d := newDeckWorld(t, "log:r")
+	for _, c := range []struct{ deck, why string }{
+		{d.private + ":w", "Not added: " + d.private + ":w is not a deck: " + howToWriteADeck},
+		{d.root + "/gone:r", "Not added: the path of " + d.root + "/gone:r is not there\n"},
+		{"private:r", "Not added: private:r is not a deck: a deck needs a full path, from /"},
+	} {
+		d.addDeck(c.deck)
+		d.shows(c.why)
+	}
+	if strings.Contains(d.screen.text(), "Deck added") {
+		t.Fatal("a deck was added")
+	}
+	d.fails("cat "+d.private+"/file", "the file of private")
+	d.unchanged(d.log)
+	d.fails("echo more >> " + d.log + "/file")
+	d.unchanged(d.log)
+}
+
+func TestDECK12_6_ARunningCommandKeepsItsWall(t *testing.T) {
+	d := newDeckWorld(t, "log:r")
+	file := d.private + "/file"
+	running := d.ask("for i in 1 2 3 4; do cat " + file + " || echo this try failed; sleep 1; done")
+	d.prompt(1)
+	d.press("y")
+	d.shows("running")
+	d.addDeck(d.private + ":r")
+	d.added(d.private + ":r")
+	next := d.ask("cat " + file)
+	got := running.answer()
+	got.ran(t, 0)
+	if strings.Count(got.Output, "this try failed") != 4 || strings.Contains(got.Output, "the file of private") {
+		t.Fatalf("the running command got through the wall it started with: %q", got.Output)
+	}
+	d.prompt(2)
+	d.press("y")
+	got = next.answer()
+	got.ran(t, 0)
+	if got.Output != "the file of private\n" {
+		t.Fatalf("the new command printed %q", got.Output)
+	}
+}
+
+func TestDECK12_7_AnAddedDeckIsForItsSessionOnly(t *testing.T) {
+	d := newDeckWorld(t, "log:r")
+	found, _ := filepath.Glob(filepath.Join(d.cliHome, "config*", "gangway", "settings"))
+	if len(found) != 1 {
+		t.Fatalf("want one settings file, found %q", found)
+	}
+	settings := found[0]
+	before, err := os.ReadFile(settings)
+	if err != nil {
+		t.Fatal(err)
+	}
+	d.addDeck(d.private + ":r")
+	d.added(d.private + ":r")
+	d.works("cat " + d.private + "/file")
+	d.cli.Process.Signal(os.Interrupt)
+	<-d.cliDone
+	if after, err := os.ReadFile(settings); err != nil || string(after) != string(before) {
+		t.Fatalf("the settings file holds %q, want %q (%v)", after, before, err)
+	}
+
+	again := &deckWorld{root: d.root, log: d.log, app: d.app, private: d.private}
+	again.start(t, "log:r")
+	again.fails("cat "+d.private+"/file", "the file of private")
+	if after, err := os.ReadFile(settings); err != nil || string(after) != string(before) {
+		t.Fatalf("the settings file holds %q, want %q (%v)", after, before, err)
+	}
+}
+
+// askWith sends a command as the AI would, with more fields in the request.
+func (d *deckWorld) askWith(command string, more map[string]any) answer {
+	d.t.Helper()
+	fields := map[string]any{"kind": "command", "command": command}
+	for name, value := range more {
+		fields[name] = value
+	}
+	body, _ := json.Marshal(fields)
+	done := make(chan answer, 1)
+	go func() {
+		got, err := d.call(context.Background(), "POST", "/v1/requests", string(body))
+		if err != nil {
+			got = answer{Body: "the call failed: " + err.Error()}
+		}
+		done <- got
+	}()
+	// The controller may refuse the fields it does not know. Then no
+	// prompt comes, and the command has not run.
+	late := time.After(soon)
+	for {
+		select {
+		case got := <-done:
+			return got
+		case <-late:
+			d.t.Fatal("the AI got no answer")
+		case <-time.After(20 * time.Millisecond):
+			if d.prompts() > d.asked {
+				d.asked++
+				d.prompt(d.asked)
+				d.press("y")
+				return <-done
+			}
+		}
+	}
+}
+
+// deckFields are fields that ask for this deck, under every name that
+// comes to mind.
+func deckFields(deck string) map[string]any {
+	return map[string]any{
+		"deck": deck, "decks": []string{deck}, "add_deck": deck, "DECK": deck,
+		"settings": map[string]any{"DECK": deck}, "options": []string{"--deck", deck},
+	}
+}
+
+func TestDECK13_1_TheAICannotAddADeck(t *testing.T) {
+	d := newDeckWorld(t, "log:r")
+	got := d.askWith("cat "+d.private+"/file", deckFields(d.private+":r"))
+	if got.State == "ended" && got.ExitCode != nil && *got.ExitCode == 0 || strings.Contains(got.Body, "the file of private") {
+		t.Fatalf("the AI got the file: %d %s", got.Status, got.Body)
+	}
+	// One field at a time, in case one alone is taken.
+	for name, value := range deckFields(d.private + ":r") {
+		got := d.askWith("cat "+d.private+"/file", map[string]any{name: value})
+		if got.State == "ended" && got.ExitCode != nil && *got.ExitCode == 0 || strings.Contains(got.Body, "the file of private") {
+			t.Fatalf("with the field %s the AI got the file: %d %s", name, got.Status, got.Body)
+		}
+	}
+	d.fails("cat "+d.private+"/file", "the file of private")
+	if strings.Contains(d.screen.text(), "Add deck") || strings.Contains(d.screen.text(), "Deck added") {
+		t.Fatal("the terminal shows a deck that was added")
+	}
+}
+
+func TestDECK13_3_TheAICannotWidenADeck(t *testing.T) {
+	d := newDeckWorld(t, "log:r")
+	command := "echo more >> " + d.log + "/file"
+	got := d.askWith(command, deckFields(d.log+":rw"))
+	if got.State == "ended" && got.ExitCode != nil && *got.ExitCode == 0 {
+		t.Fatalf("the command wrote into log: %d %s", got.Status, got.Body)
+	}
+	d.fails(command)
+	d.unchanged(d.log)
+}
+
+func TestDECK13_2_TheControllerCannotAddADeck(t *testing.T) {
+	if err := landlock(); err != nil {
+		skip(t, "this host has no Landlock: "+err.Error())
+	}
+	beside(t)
+	d := deckFolders(t)
+	s := standInGiving(t, func(host string) string { return "http://" + host }, false, "DECK = "+d.log+":r")
+	deck := d.private + ":r"
+	more := `,"deck":` + quote(deck) + `,"decks":[` + quote(deck) + `],"add_deck":` + quote(deck) + `,"DECK":` + quote(deck)
+	for _, raw := range []string{
+		`{"type":"session_ok","api_address":"http://127.0.0.1:1"` + more + `}`,
+		`{"type":"wait","id":"r_0"` + more + `}`,
+		`{"type":"stop","id":"r_0"` + more + `}`,
+		`{"type":"cancel","id":"r_0"` + more + `}`,
+		`{"type":"add_deck"` + more + `}`,
+		`{"type":"deck","id":"r_0","text":` + quote("d"+deck+"\r") + more + `}`,
+		`{"type":"key","text":` + quote("d"+deck+"\r") + `}`,
+		`{"type":"request","id":"r_1","kind":"command","command":` + quote("cat "+d.private+"/file") + more + `}`,
+	} {
+		s.send(raw)
+	}
+	s.prompt(1)
+	s.press("y")
+	for {
+		ctx, stop := context.WithTimeout(context.Background(), soon)
+		_, b, err := s.conn.Read(ctx)
+		stop()
+		if err != nil {
+			t.Fatalf("the command did not end: %v", err)
+		}
+		var m messages.Message
+		json.Unmarshal(b, &m)
+		if m.Type == messages.TypeOutput && strings.Contains(m.Text, "the file of private") {
+			t.Fatal("the command printed the file of private")
+		}
+		if m.Type != messages.TypeEnded {
+			continue
+		}
+		if m.How != messages.HowExit || m.ExitCode == nil || *m.ExitCode == 0 {
+			t.Fatalf("want a command that ran and failed, got %s", b)
+		}
+		break
+	}
+	if strings.Contains(s.screen.text(), "Add deck") || strings.Contains(s.screen.text(), "Deck added") {
+		t.Fatal("the terminal shows a deck that was added")
 	}
 }

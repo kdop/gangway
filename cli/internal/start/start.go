@@ -353,6 +353,9 @@ func Run(args []string, stdin, stdout *os.File, stderr io.Writer) int {
 		Decks:         decks,
 		Skipped:       skipped,
 		Warnings:      warnings,
+		AddDeck: func(text string) (string, []string, error) {
+			return addDeck(around, gangway, text)
+		},
 	})
 
 	go readKeys(stdin, ev, &l)

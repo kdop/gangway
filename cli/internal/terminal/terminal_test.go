@@ -902,6 +902,38 @@ func TestUNITTERMINAL42_TheWarningsOfADeck(t *testing.T) {
 		"            warning: a command can replace the program\n"+paste)
 }
 
+// UNIT-TERMINAL-43. Requirement: DECK-12.
+func TestUNITTERMINAL43_TheLineForADeck(t *testing.T) {
+	w := newWorld()
+	w.t.DeckLine("")
+	w.wantScreen(t, "  Add deck: ")
+	// Only what is new is written.
+	w.t.DeckLine("/v")
+	w.t.DeckLine("/var")
+	w.t.DeckLine("/var")
+	w.wantScreen(t, "  Add deck: /var")
+	// What was typed got shorter: the line is written again, as a new one.
+	w.t.DeckLine("/va")
+	w.wantScreen(t, "  Add deck: /var\n  Add deck: /va")
+	// Something else was written: the same.
+	w.t.Note("a note")
+	w.t.DeckLine("/va/x")
+	w.wantScreen(t, "  Add deck: /var\n  Add deck: /va\n  a note\n  Add deck: /va/x")
+	// What is typed cannot paint on the screen.
+	w.t.DeckLine("/va/x\x1b[2J\n")
+	if strings.Contains(w.screen.String(), "\x1b[2J") || strings.Count(w.screen.String(), "\n") != 3 {
+		t.Fatalf("a control code or a line break of the typed text got to the screen: %q", w.screen.String())
+	}
+
+	// Notes: the lines, then the prompt that waits, once.
+	w = newWorld()
+	w.t.Prompt(request.Request{ID: "a", Command: "echo a"})
+	w.t.DeckLine("/srv:r")
+	w.t.Notes("Deck added: /srv:r", "warning: one")
+	prompt := "\n  -- request 1 " + strings.Repeat("-", 26) + "\n\n  > echo a\n\n  run it?   y yes   n no "
+	w.wantScreen(t, prompt+"\n  Add deck: /srv:r\n  Deck added: /srv:r\n  warning: one\n"+prompt)
+}
+
 func TestDesignAndGoTestsMatch(t *testing.T) {
 	designcheck.Match(t, "UNIT-TERMINAL", "terminal_test.go", "../../../shared/rawterm/rawterm_linux_test.go")
 }
