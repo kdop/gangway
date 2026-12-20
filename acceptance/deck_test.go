@@ -7,6 +7,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"runtime"
+	"slices"
 	"strings"
 	"syscall"
 	"testing"
@@ -709,5 +710,75 @@ func TestDECK05_4_ANewTempFolderForEachSession(t *testing.T) {
 	}
 	if out := again.works("ls -A $TMPDIR"); out != "" {
 		t.Fatalf("the temp folder of the new session holds %q", out)
+	}
+}
+
+// The three warnings for a deck that holds a file of gangway itself.
+const (
+	warnKey      = "warning: a command can read the Tailscale auth key of this host\n"
+	warnSettings = "warning: a command can change the settings of gangway\n"
+	warnProgram  = "warning: a command can replace the gangway program\n"
+)
+
+// installedInHome is a session of a cli-tool that is installed in the home
+// folder of the user, with its auth key and its settings there too. The
+// decks may name the home folder as "~".
+func installedInHome(t *testing.T, decks ...string) *deckWorld {
+	t.Helper()
+	if err := landlock(); err != nil {
+		skip(t, "this host has no Landlock: "+err.Error())
+	}
+	d := deckFolders(t)
+	d.prepare = func(w *world) {
+		program, err := os.ReadFile(cliBin)
+		if err != nil {
+			t.Fatal(err)
+		}
+		w.cliProgram = filepath.Join(w.home, ".local", "bin", "gangway")
+		d.write(t, w.cliProgram, string(program), 0o700)
+		w.cliKey = "tskey-auth-of-the-test"
+		for _, deck := range decks {
+			if rest, home := strings.CutPrefix(deck, "~"); home {
+				deck = w.home + rest
+			}
+			w.cliArgs = append(w.cliArgs, "--deck", d.deck(deck))
+		}
+	}
+	return d.start(t)
+}
+
+// warns fails the test unless the screen holds each of these warnings and
+// none of the others.
+func (d *deckWorld) warns(want ...string) {
+	d.t.Helper()
+	d.shows("a command reaches these and nothing else\n")
+	for _, warning := range want {
+		d.shows(warning)
+	}
+	for _, warning := range []string{warnKey, warnSettings, warnProgram} {
+		if !slices.Contains(want, warning) && strings.Contains(d.screen.text(), warning) {
+			d.t.Fatalf("the screen says %q", warning)
+		}
+	}
+}
+
+func TestDECK11_1_ADeckToReadThatHoldsTheAuthKey(t *testing.T) {
+	d := installedInHome(t, "~:r")
+	d.warns(warnKey)
+	d.live()
+}
+
+func TestDECK11_2_ADeckToWriteThatHoldsTheFilesOfGangway(t *testing.T) {
+	d := installedInHome(t, "~:rw")
+	d.warns(warnKey, warnSettings, warnProgram)
+	d.live()
+}
+
+func TestDECK11_3_NoWarningForADeckBesideTheFilesOfGangway(t *testing.T) {
+	d := installedInHome(t, "log:r")
+	d.warns()
+	d.live()
+	if strings.Contains(d.screen.text(), "warning") {
+		t.Fatal("the screen shows a warning")
 	}
 }

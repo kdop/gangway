@@ -90,6 +90,9 @@ type Parts struct {
 	// because their path is not there. Both are for the screen only.
 	Decks   []string
 	Skipped []string
+	// Warnings say what a command can do to the files of gangway itself
+	// through the decks. For the screen only.
+	Warnings []string
 }
 
 // Loop holds the pieces. It is not safe for use from more than one
@@ -111,14 +114,15 @@ type Loop struct {
 	admin  string        // the admin file, for the screen
 
 	// For the screen only.
-	clock   Clock
-	host    string
-	network string
-	decks   []string
-	skipped []string
-	began   time.Time
-	cause   terminal.Cause // why the session ended
-	counts  *counts
+	clock    Clock
+	host     string
+	network  string
+	decks    []string
+	skipped  []string
+	warnings []string
+	began    time.Time
+	cause    terminal.Cause // why the session ended
+	counts   *counts
 }
 
 // counts holds how many requests ran and how many were refused, for the
@@ -128,7 +132,7 @@ type counts struct{ ran, refused int }
 // New puts the pieces together.
 func New(p Parts) *Loop {
 	l := &Loop{conn: p.Conn, log: p.Log, session: p.Session, length: p.Length,
-		clock: p.Clock, host: p.Host, network: p.Network, decks: p.Decks, skipped: p.Skipped, counts: &counts{}}
+		clock: p.Clock, host: p.Host, network: p.Network, decks: p.Decks, skipped: p.Skipped, warnings: p.Warnings, counts: &counts{}}
 	if l.log == nil {
 		l.log = noLog{}
 	}
@@ -236,17 +240,18 @@ func (l *Loop) State() State { return l.state }
 func (l *Loop) Begin() {
 	l.began = l.clock.Now()
 	l.term.Start(terminal.Start{
-		Host:    l.host,
-		Network: l.network,
-		Length:  l.length,
-		Max:     l.max,
-		Asked:   l.asked,
-		Admin:   l.admin,
-		Log:     l.log.File(),
-		Address: l.session.Address(),
-		Key:     l.session.Key(),
-		Decks:   l.decks,
-		Skipped: l.skipped,
+		Host:     l.host,
+		Network:  l.network,
+		Length:   l.length,
+		Max:      l.max,
+		Asked:    l.asked,
+		Admin:    l.admin,
+		Log:      l.log.File(),
+		Address:  l.session.Address(),
+		Key:      l.session.Key(),
+		Decks:    l.decks,
+		Skipped:  l.skipped,
+		Warnings: l.warnings,
 	})
 	l.log.Session("started: it lasts " + terminal.Length(l.length))
 	l.check()

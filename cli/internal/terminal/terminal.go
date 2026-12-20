@@ -107,6 +107,9 @@ type Start struct {
 	Key     string
 	Decks   []string // the decks, as the user writes them. None: there is no wall
 	Skipped []string // the decks that were left out, because their path is not there
+	// Warnings say what a command can do to the files of gangway itself
+	// through the decks.
+	Warnings []string
 }
 
 // Start shows the session: its host, its length, its log, and the line the
@@ -149,6 +152,9 @@ func (t *Terminal) Start(s Start) {
 			t.line(t.look.row("decks", "none"))
 		}
 		t.line(under("skipped, it is not there: " + t.text(d)))
+	}
+	for _, warning := range s.Warnings {
+		t.line(under(t.text(warning)))
 	}
 	t.gap()
 	t.line("  Paste this line to the AI:")

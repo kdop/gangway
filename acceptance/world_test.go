@@ -129,6 +129,8 @@ type world struct {
 	// ownTerminal makes the terminal of the test the one that /dev/tty names
 	// for the cli-tool and its commands.
 	ownTerminal bool
+	// cliProgram is the cli-tool to start. Empty: the one the tests built.
+	cliProgram string
 	// noDeck leaves the DECK line out of the settings file. The tests that
 	// are not about decks run with one deck for all of the host.
 	noDeck bool
@@ -301,7 +303,11 @@ func (w *world) startCli(settings []string) {
 			t.Fatal(err)
 		}
 	}
-	w.cli = exec.Command(cliBin, args...)
+	program := cliBin
+	if w.cliProgram != "" {
+		program = w.cliProgram
+	}
+	w.cli = exec.Command(program, args...)
 	w.cli.Dir = w.cliHome
 	w.cli.Stdin, w.cli.Stdout, w.cli.Stderr = slave, slave, slave
 	w.cli.Env = w.cliEnviron(config)

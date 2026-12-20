@@ -3,6 +3,7 @@ package start
 import (
 	"io"
 	"os"
+	"path/filepath"
 	"reflect"
 	"strings"
 	"testing"
@@ -186,6 +187,60 @@ func TestUNITSTART10_TheDecksAskedForAtStart(t *testing.T) {
 		if _, err := Plan(args); err == nil || !strings.Contains(err.Error(), "gangway login") {
 			t.Fatalf("%v gave %v, want the text on how to start", args, err)
 		}
+	}
+}
+
+// UNIT-START-11. Requirement: DECK-11.
+func TestUNITSTART11_ADeckThatHoldsAFileOfGangwayItself(t *testing.T) {
+	root := t.TempDir()
+	home := filepath.Join(root, "home")
+	for _, folder := range []string{"home/.config/gangway", "home/.local/bin", "home/app", "var/log"} {
+		if err := os.MkdirAll(filepath.Join(root, folder), 0o700); err != nil {
+			t.Fatal(err)
+		}
+	}
+	gangway := ownFiles{
+		key:      filepath.Join(home, ".config/gangway/tailscale-auth-key"),
+		settings: filepath.Join(home, ".config/gangway/settings"),
+		program:  filepath.Join(home, ".local/bin/gangway"),
+	}
+	// The program is there. The key and the settings file are not yet.
+	if err := os.WriteFile(gangway.program, []byte("program"), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	link := filepath.Join(root, "link-to-home")
+	if err := os.Symlink(home, link); err != nil {
+		t.Fatal(err)
+	}
+	r := func(path string) wall.Deck { return wall.Deck{Path: path} }
+	rw := func(path string) wall.Deck { return wall.Deck{Path: path, Write: true} }
+	for _, c := range []struct {
+		name  string
+		decks []wall.Deck
+		want  []string
+	}{
+		{"decks beside the files", []wall.Deck{r(filepath.Join(root, "var/log")), rw(filepath.Join(home, "app"))}, nil},
+		{"the home folder to read", []wall.Deck{r(home)}, []string{warnKey}},
+		{"the home folder to write", []wall.Deck{rw(home)}, []string{warnKey, warnSettings, warnProgram}},
+		{"all of the host to write", []wall.Deck{rw("/")}, []string{warnKey, warnSettings, warnProgram}},
+		{"all of the host to read", []wall.Deck{r("/")}, []string{warnKey}},
+		{"a link to the home folder", []wall.Deck{rw(link)}, []string{warnKey, warnSettings, warnProgram}},
+		{"the folder of the settings to read", []wall.Deck{r(filepath.Join(home, ".config/gangway"))}, []string{warnKey}},
+		{"the folder of the settings to write", []wall.Deck{rw(filepath.Join(home, ".config"))}, []string{warnKey, warnSettings}},
+		{"the folder of the program to write", []wall.Deck{rw(filepath.Join(home, ".local/bin"))}, []string{warnProgram}},
+		{"the folder of the program to read", []wall.Deck{r(filepath.Join(home, ".local/bin"))}, nil},
+		{"the program itself to write", []wall.Deck{rw(gangway.program)}, []string{warnProgram}},
+		{"a folder whose name starts like the home folder", []wall.Deck{rw(home + "-other")}, nil},
+		{"two decks that hold one file each", []wall.Deck{r(filepath.Join(home, ".config")), rw(filepath.Join(home, ".local"))}, []string{warnKey, warnProgram}},
+		{"no deck", nil, nil},
+	} {
+		if got := gangway.warnings(c.decks); !reflect.DeepEqual(got, c.want) {
+			t.Fatalf("%s: got %q, want %q", c.name, got, c.want)
+		}
+	}
+	// A file of gangway that cannot be found gets no warning.
+	if got := (ownFiles{}).warnings([]wall.Deck{rw("/")}); got != nil {
+		t.Fatalf("with no file known, got %q", got)
 	}
 }
 

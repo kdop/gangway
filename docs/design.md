@@ -462,6 +462,7 @@ The wording is in `ux.md`.
 - **A refusal with no prompt shows the reason only.** The screen is never handed the refused text. (`GATE-10`, `GATE-16`)
 - **The end of a command says how it ended.** A command that ended by itself gets a line with its exit code and the number of lines that were sent to the AI. A command that was killed gets a line that says by what. (`SHOW-02`)
 - **The decks are named at the start.** The start of a session has a row with the decks, one on a line, as the user writes them, and a line that says a command reaches these and nothing else. A deck that was skipped is named after them, with its path. (`DECK-06`, `DECK-10`)
+- **A warning is named under the decks.** When a deck holds a file of Gangway itself, a line for each thing a command can then do comes last under the decks. (`DECK-11`)
 
 Known limit: a line of output longer than the window is folded by the terminal, and the folded part has no mark. The real prompt still comes last, under it.
 
@@ -536,6 +537,7 @@ Tests 01 to 10 are for the keys, 11 to 23 and 28 to 40 for the screen and the lo
 | UNIT-TERMINAL-39 | `SHOW-06` | | The banner, on a terminal of unknown width, a wide one, one exactly as wide as the banner, and narrower ones. Then in color | Six lines of ASCII when it fits or the width is not known. Nothing when the terminal is as wide as the banner or narrower. In color it is the same text |
 | UNIT-TERMINAL-40 | `LEN-03` | | Write in short form: 30 minutes, 1 minute, 2 hours, 90 minutes, 90 seconds, an hour and two seconds, and a time and a half second. Then write times that run: just under 28 minutes, just under an hour and 6 minutes, just under a minute, a minute, and under a second | `30 min`, `1 min`, `2 h`, `1 h 30 min`, `1 min 30 s`, `1 h 2 s`, and for the last one a form with its unit. Then `27 min`, `1 h 5 min`, `59 s`, `1 min` and `0 s`: a time that runs is rounded down |
 | UNIT-TERMINAL-41 | `DECK-06`, `DECK-10` | | The start of a session with two decks. With one deck and one that was skipped. With skipped decks only. With a deck whose path holds a control code. With no deck | A row `decks` with one deck on a line, then a line that says a command reaches these and nothing else. A skipped deck comes last, with its path. With skipped decks only the row says `none`. The control code does not reach the screen. With no deck there is no such row |
+| UNIT-TERMINAL-42 | `DECK-11` | | The start of a session with a deck, a skipped deck and two warnings | The warnings come last under the decks, one on a line |
 
 ## `session`
 
@@ -1126,6 +1128,7 @@ A session, in order:
 - **Nothing is checked later that can be checked first.** The checks of steps 1 and 2 come before the settings are read, before a key is made and before anything is sent.
 - **Everything goes through the loop.** The keyboard, the connection, the starter, the timers and the signals each run on their own, and each hands its events to the loop. They touch no piece themselves.
 - **A signal from outside ends the session.** `TERM` and `HUP` end it the same way two Ctrl+C do, so a running command is stopped and the terminal is put back.
+- **The warnings are for the screen only.** `start` knows three files of Gangway itself: the auth key file, the settings file of the user, and the program that runs. For each deck it follows the links of both paths and looks whether the file lies in the deck. A deck that holds the key gets the warning that a command can read it. A deck to write that holds the settings file or the program gets the warning that a command can change the one or replace the other, also when the file is not there yet. The wall never asks this code: a mistake in it shows a wrong line and opens nothing. (`DECK-11`)
 
 ### Unit tests
 
@@ -1141,6 +1144,7 @@ A session, in order:
 | UNIT-START-08 | `HOLD-03` | A program that is still open to other programs | Run with words that make no sense | The run stops at the words. The program is closed to other programs all the same |
 | UNIT-START-09 | `HOLD-03` | The code of `start` | Search it | The file that says whether the program may stay open says no, as fixed text with no package, and is in every build but the test build. The file that reads the surroundings is in the test build only |
 | UNIT-START-10 | `DECK-06` | | Read: one `--deck`. Two, around `--local`. One with `--length`, its path ending in `/`. Then a deck with a wrong mode, with none, with a path that does not start at `/`, and the empty one. Then `--deck` as the last word, and with `login` | The decks in the order given, each with its clean path and mode. Then an error each time that names the deck and says how a deck is written, and that asks for a full path where it is not one. Then the text on how to start |
+| UNIT-START-11 | `DECK-11` | A scratch home folder with the place of the auth key, of the settings file and of the program in it. Only the program is there | Ask for the warnings of: decks beside those files, the home folder to read and to write, `/` to read and to write, a link to the home folder, the folder of the settings to read and to write, the folder of the program to read and to write, the program itself, a folder whose name starts like the home folder, two decks that hold one file each, and no deck. Then with none of the three files known | The key for every deck that holds its place. The settings and the program for a deck to write only. A link is followed. A file that is not there yet counts by its place. Nothing for the folder with the like name, for no deck, and when no file is known |
 
 ## `wall`
 

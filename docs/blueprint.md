@@ -162,11 +162,11 @@ Version 0.4. A deck is a folder, or one file, that the user opens to commands. A
 - A host whose kernel has no Landlock, or one older than kernel 6.2, is not supported.
 - With no deck there is no session: the cli-tool says so and stops. A deck whose path is not there is skipped, and the screen names it. When no deck is left, there is no session either.
 
-Still to come in version 0.4: a warning for a deck that holds Gangway's own files, adding a deck in a live session, and telling the AI the decks.
+Still to come in version 0.4: adding a deck in a live session, and telling the AI the decks.
 
 What the wall does not hold:
 
-- All that a deck holds is open. A deck on the home folder opens the auth key and the cli-tool's own program.
+- All that a deck holds is open. A deck on the home folder opens the auth key and the cli-tool's own program. The cli-tool does not refuse such a deck, since the home folder is a common one to work in. It says at the start what a command can then do: read the auth key, change the settings, replace the program.
 - A command can ask a program that already runs outside the wall to do the work, such as `docker` or `systemctl`.
 - A command can see that a file outside the decks is there, and can change the rights of such a file when the user owns it. Landlock has no rule for either.
 - The network is not walled.
