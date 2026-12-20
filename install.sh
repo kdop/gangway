@@ -19,6 +19,13 @@ say() {
 	printf '%s\n' "$*"
 }
 
+# What a deck is, for the lines that start the cli-tool.
+deck_help() {
+	say "    <folder>  a full path that a command may reach, such as /var/log"
+	say "    <mode>    r to read, rw to read and write"
+	say "    --deck may be given more than once. A session needs one deck at least."
+}
+
 stop() {
 	say "install: $*" >&2
 	exit 1
@@ -230,6 +237,11 @@ main() {
 		else
 			say "Next: $programs login"
 		fi
+		if [ "$programs" = "gangway" ]; then
+			say "Then start a session with a deck:"
+			say "  gangway --deck <folder>:<mode>"
+			deck_help
+		fi
 		;;
 	*)
 		logins=""
@@ -245,7 +257,8 @@ main() {
 		fi
 		say "Or try both on this machine with no Tailscale, in two terminals:"
 		say "  gangway-controller -local"
-		say "  gangway --local"
+		say "  gangway --local --deck <folder>:<mode>"
+		deck_help
 		;;
 	esac
 }

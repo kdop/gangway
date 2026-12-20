@@ -1341,7 +1341,7 @@ The install must put the controller at `~/.local/bin/gangway-controller` when it
 | Test | Start | Action | Expect |
 |---|---|---|---|
 | INS-08.1 | A home folder with no `.local`. An x86_64 machine | Run the install with `controller` | `~/.local/bin/gangway-controller` holds the release's file `gangway-controller-linux-amd64`, byte for byte, and can be run. There is no `~/.local/bin/gangway`. The screen names that path and `gangway-controller login` |
-| INS-08.2 | The same, on an aarch64 machine | Run the install with `all` | Both programs are installed, each from its file for aarch64. The screen names both paths, and the two lines that start them on one machine |
+| INS-08.2 | The same, on an aarch64 machine | Run the install with `all` | Both programs are installed, each from its file for aarch64. The screen names both paths, and the two lines that start them on one machine. The line of the cli-tool names `--deck`, and the screen says what a deck is |
 | INS-08.3 | The release's file of the controller does not match its line in `SHA256SUMS` | Run the install with `all` | It stops and says the download does not match its checksum. Neither program is installed, and no file was left behind |
 | INS-08.4 | The latest release and `v0.1.0` hold different files | Run the install with `controller v0.1.0`, and with `v0.1.0 controller` | Both times `~/.local/bin/gangway-controller` holds the file of `v0.1.0`, and there is no `~/.local/bin/gangway` |
 | INS-08.5 | A live release | Run the install with `controller all` | It stops and says to name once what to install. Nothing was downloaded and nothing was written |

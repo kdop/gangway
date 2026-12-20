@@ -678,7 +678,7 @@ func TestINS08_2_TheWordAllInstallsBoth(t *testing.T) {
 	out := h.installs("all")
 	h.holdsAt(h.target(), standInTool("latest arm64"), "latest arm64")
 	h.holdsAt(h.controllerTarget(), standInTool("latest controller arm64"), "latest controller arm64")
-	for _, want := range []string{h.target(), h.controllerTarget(), "gangway-controller -local", "gangway --local"} {
+	for _, want := range []string{h.target(), h.controllerTarget(), "gangway-controller -local", "gangway --local --deck <folder>:<mode>", "<folder>  a full path", "<mode>    r to read, rw to read and write"} {
 		if !strings.Contains(out, want) {
 			t.Errorf("the screen does not show %q:\n%s", want, out)
 		}
