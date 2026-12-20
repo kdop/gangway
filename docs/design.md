@@ -352,10 +352,11 @@ An empty "Does" means the event is dropped. "Kill" means: ask the program to sto
 - **A group of its own.** The command starts in a new process group. A kill goes to the whole group, so every program the command started gets it. (`LIM-11`)
 - **Asking, then force.** "Ask to stop" is the signal `TERM`. "Kill by force" is the signal `KILL`. (`LIM-13`)
 - **Over when the shell ends.** The exit code is the shell's. A shell ended by a signal gives 128 plus the signal's number, as shells do. A program left in the background is not killed and is not waited for. Half a second after the shell ends, the starter stops reading the output, so such a program must write to a file. (`LIM-12`)
+- **Behind the wall.** When the session has a wall, the starter does not start the shell itself: it starts what `wall` gives it, which puts up the wall and turns into the shell. All else in this list holds as it is, since the shell takes the place of that step and keeps its process and its group. A shell that cannot be started is found before that step, so the error is the same as with no wall. (`DECK-01`, `DECK-02`)
 
 ### Unit tests
 
-Tests 01 to 20 and 32 to 35 run the state machine with a fake starter, fake timers and a fake `terminal`, `connection` and `gate`. Tests 21 to 31 run the real starter with real commands in a scratch folder.
+Tests 01 to 20 and 32 to 35 run the state machine with a fake starter, fake timers and a fake `terminal`, `connection` and `gate`. Tests 21 to 31, 36 and 37 run the real starter with real commands in a scratch folder.
 
 | Test | Requirement | Start | Action | Expect |
 |---|---|---|---|---|
@@ -394,6 +395,8 @@ Tests 01 to 20 and 32 to 35 run the state machine with a fake starter, fake time
 | UNIT-RUNNER-33 | `LEN-08` | `Asked`, twice | `time_up`, then `wait`, then `exited`. The second time: `time_up`, then the `timer` of the question, then `exited` | The `wait` gives no new time limit: the program was asked to stop, and `ended` says `killed_time_up`. With no answer, `ended` says `killed_no_answer` |
 | UNIT-RUNNER-34 | `LEN-08` | `Running` | `time_up`, then `exited` with code 0. Then a new approval, and its `timer` | `ended` with `exit` and 0. The next command gets `still_running` at its time limit, as usual |
 | UNIT-RUNNER-35 | `LEN-08` | `Idle` | `time_up`. Then an approval, and its `timer` | Nothing was sent or killed. The command gets `still_running` at its time limit, as usual |
+| UNIT-RUNNER-36 | `DECK-01`, `DECK-02`, `GATE-18`, `LIM-11` | The real starter with a wall, one folder as a deck to write and one outside | A command that prints the file in each, makes a file in each, prints `PAGER` and `TERM`, and ends with `exit 7`. Then a command that starts a long program in the background, prints its number and waits: ask it to stop | Exit code 7. The output holds the file of the deck first, not the other file, and `cat` and `dumb` last. A file was made in the deck only. The shell ends, and the background program is gone |
+| UNIT-RUNNER-37 | `GATE-11` | The real starter with a wall, a shell that is not there | Start a command | An error. No exit is reported |
 
 ## `terminal`
 
@@ -456,6 +459,7 @@ The wording is in `ux.md`.
 - **The maximum is named.** When the stretch a `y` would give ends at the maximum, the question says so, and the line after the `y` says that the session then ends. Such a stretch is rounded up to whole seconds. (`LEN-05`)
 - **A refusal with no prompt shows the reason only.** The screen is never handed the refused text. (`GATE-10`, `GATE-16`)
 - **The end of a command says how it ended.** A command that ended by itself gets a line with its exit code and the number of lines that were sent to the AI. A command that was killed gets a line that says by what. (`SHOW-02`)
+- **The decks are named at the start.** The start of a session has a row with the decks, one on a line, as the user writes them, and a line that says a command reaches these and nothing else. A deck that was skipped is named after them, with its path. (`DECK-06`, `DECK-10`)
 
 Known limit: a line of output longer than the window is folded by the terminal, and the folded part has no mark. The real prompt still comes last, under it.
 
@@ -529,6 +533,7 @@ Tests 01 to 10 are for the keys, 11 to 23 and 28 to 40 for the screen and the lo
 | UNIT-TERMINAL-38 | `SHOW-06` | | Pick the look for: a usual terminal, `NO_COLOR` set, `TERM` that is `dumb`, no `TERM`, a locale that is not UTF-8, no locale, and `LC_ALL`, `LC_CTYPE` and `LANG` that disagree | Signs and colors. Signs only. Neither, twice. Colors only, twice. `LC_ALL` wins over `LC_CTYPE`, and that over `LANG` |
 | UNIT-TERMINAL-39 | `SHOW-06` | | The banner, on a terminal of unknown width, a wide one, one exactly as wide as the banner, and narrower ones. Then in color | Six lines of ASCII when it fits or the width is not known. Nothing when the terminal is as wide as the banner or narrower. In color it is the same text |
 | UNIT-TERMINAL-40 | `LEN-03` | | Write in short form: 30 minutes, 1 minute, 2 hours, 90 minutes, 90 seconds, an hour and two seconds, and a time and a half second. Then write times that run: just under 28 minutes, just under an hour and 6 minutes, just under a minute, a minute, and under a second | `30 min`, `1 min`, `2 h`, `1 h 30 min`, `1 min 30 s`, `1 h 2 s`, and for the last one a form with its unit. Then `27 min`, `1 h 5 min`, `59 s`, `1 min` and `0 s`: a time that runs is rounded down |
+| UNIT-TERMINAL-41 | `DECK-06`, `DECK-10` | | The start of a session with two decks. With one deck and one that was skipped. With skipped decks only. With a deck whose path holds a control code. With no deck | A row `decks` with one deck on a line, then a line that says a command reaches these and nothing else. A skipped deck comes last, with its path. With skipped decks only the row says `none`. The control code does not reach the screen. With no deck there is no such row |
 
 ## `session`
 
@@ -1082,15 +1087,18 @@ The pieces are the real ones. The test holds the edges: the keyboard, the screen
 
 ### In order
 
-The words after the program's name pick what runs: none for a session over Tailscale, `login` for the `login` piece, `--local` with or without an address for a session in the one-machine mode. A session takes one more option, before or after `--local`: `--length` and a time, such as `--length 45m`. It is the length of this one session, in place of `SESSION_LENGTH`. (`LEN-02`) Anything else stops with a short text on how to start. (`HOST-04`, `HOST-08`)
+The words after the program's name pick what runs: none for a session over Tailscale, `login` for the `login` piece, `--local` with or without an address for a session in the one-machine mode. A session takes one more option, before or after `--local`: `--length` and a time, such as `--length 45m`. It is the length of this one session, in place of `SESSION_LENGTH`. (`LEN-02`) A session also takes `--deck` and a deck, as often as there are decks: `--deck /var/log:r --deck /srv/app:rw`. A deck that is written wrong stops here, with a text that names it and says how a deck is written. (`DECK-06`) Anything else stops with a short text on how to start. (`HOST-04`, `HOST-08`)
 
 Before it reads those words, the cli-tool closes itself to the other programs of the user: it marks its process as not dumpable. The kernel then refuses a program of the same user that tries to attach to it as a debugger, or to write into its memory. If the mark cannot be set, the cli-tool says so and stops. A command the cli-tool starts does not carry the mark: the kernel lifts it when a new program is loaded. (`HOLD-03`)
+
+Right after that, the cli-tool looks at its first word. When it is the word of `wall`, this is the second copy of the cli-tool, started to run one command: it hands the rest of its words to `wall`, and nothing below happens.
 
 A session, in order:
 
 1. Refuse to go on as root. Say why. (`HOST-01`)
 2. Refuse to go on when the input or the output is not a terminal. Say why. (`HOST-02`)
 3. Read the settings: the user's file, then the admin file. A mistake in either stops here, with the line. So does an admin file that cannot be trusted or read. (`SET-05`)
+   With decks: ask `wall` whether the host can keep the wall, and stop with the reason if not. Then make the wall. From then on every command runs behind it. With no deck there is no wall. (`DECK-01`, `DECK-15`)
 4. Pick the road: Tailscale with the auth key of `login`, or localhost. With no auth key, say to run `login` and stop. (`HOST-06`)
 5. Pick the look from the surroundings, and write the banner and the line that says the cli-tool connects (`SHOW-06`). Then `network` joins. On failure, say so and stop.
 6. Make the session and its key.
@@ -1124,6 +1132,77 @@ A session, in order:
 | UNIT-START-07 | `LEN-02` | | Read: `--length 45m`. `--local --length 90s`. `--length 2h --local` with an address. Then: `--length` with no time, with `0s`, with a time below zero, with a word, with a number that has no unit, given twice, and after `login` | 45 minutes over Tailscale. 90 seconds in the one-machine mode. 2 hours in the one-machine mode with that address. Then an error each time, with the text on how to start |
 | UNIT-START-08 | `HOLD-03` | A program that is still open to other programs | Run with words that make no sense | The run stops at the words. The program is closed to other programs all the same |
 | UNIT-START-09 | `HOLD-03` | The code of `start` | Search it | The file that says whether the program may stay open says no, as fixed text with no package, and is in every build but the test build. The file that reads the surroundings is in the test build only |
+| UNIT-START-10 | `DECK-06` | | Read: one `--deck`. Two, around `--local`. One with `--length`, its path ending in `/`. Then a deck with a wrong mode, with none, with a path that does not start at `/`, and the empty one. Then `--deck` as the last word, and with `login` | The decks in the order given, each with its clean path and mode. Then an error each time that names the deck and says how a deck is written, and that asks for a full path where it is not one. Then the text on how to start |
+
+## `wall`
+
+`wall` keeps a command inside the base and the decks. It does not judge a command: it tells the kernel which files are open, and the kernel refuses the rest. The kernel does it with Landlock.
+
+### What it holds
+
+- The base and the decks of the session, each as an open file: the folder or the file that the path led to when the wall was made.
+
+### The base
+
+Open to every command, with no deck: `/usr`, `/bin`, `/sbin`, `/lib` and `/lib64` to read and run, `/proc`, `/dev/urandom` and `/dev/zero` to read, and `/dev/null` to read and write. A path of the base that is not on the host is left out. (`DECK-04`)
+
+### A deck
+
+A deck is written as a path, a colon and a mode: `/var/log:r`. The mode is what stands after the last colon, so a path may hold colons, commas and spaces. The mode is `r` or `rw`. The path starts at `/`. Anything else is an error that says how a deck is written. (`DECK-06`)
+
+| Mode | What a command may do there |
+|---|---|
+| `r` | Read a file, list a folder, run a program |
+| `rw` | All of `r`. Write and empty a file. Make, remove and rename files, folders and links. Move a file to or from another `rw` deck |
+
+A deck on one file gives the rights that fit a file: read, run, write and empty.
+
+### How the wall is put up
+
+Go cannot run code of its own between the start of a new process and the load of the shell. So the cli-tool starts itself, with a first word that no user types, and that second copy does three things: it puts up the wall around itself, it gives up the right to gain rights, and it turns into the shell. The shell and all it starts are then behind the wall, and nothing can take it off. (`DECK-03`)
+
+- The cli-tool starts the program that runs now, not the file at its path. A program file that was replaced since the start is not the one that puts up the wall.
+- The cli-tool hands the second copy the open files of the base and the decks, and one mode for each. The second copy reads no path.
+- The second copy closes those open files to the shell.
+- The kernel takes a wall only from a program that can gain no rights. So behind the wall `sudo` and every other program that takes rights from its file gain none.
+
+### What it can be asked
+
+| Ask | Does | Gives back |
+|---|---|---|
+| `parse`, with a text | Reads a deck | The deck, or an error that says how a deck is written |
+| `supported` | Asks the kernel which Landlock it has | Nothing, or an error that says why this host cannot keep the wall |
+| `open`, with the decks | Opens the base and each deck | The wall, and the decks whose path is not there |
+| `command`, with the shell and the command | Makes the command that is the cli-tool itself, with the open files handed over | A command, not yet started |
+| `behind`, with the words of the second copy | Puts up the wall and turns into the shell | Nothing when it worked. Else an exit code |
+
+### Rules the code must keep
+
+- **A deck is tied to what is there at the start.** The path is followed once, when the wall is made, and the open file is kept. A command that later puts another folder or a link in that place does not move the deck, and a folder made later at the path of a skipped deck is not open. (`DECK-10`)
+- **No wall, no command.** When the second copy cannot put up the wall, for any reason, it ends with exit code 126 and the reason. It never starts the shell without the wall. (`DECK-01`)
+- **The kernel must be able to shut the emptying of a file.** Landlock can do that from kernel 6.2 on. An older Landlock would let a command empty any file of the user, so a host with one is not supported. (`DECK-15`)
+- **What a newer kernel can shut is shut too.** From kernel 6.10 on, the wall also shuts the device calls on a device file outside an `rw` deck.
+- **The wall is about files only.** It does not shut the network, and it does not stop a command that asks a program outside the wall to do the work.
+
+Known limits: a command can see that a file outside the decks is there, and can change the rights of such a file when the user owns it. Landlock has no rule for either.
+
+### Unit tests
+
+Tests 03 to 09 and 11 put up the real wall, with real commands in scratch folders. The scratch host has three folders, `log`, `app` and `private`, each with a file and a small program, and the decks `log:r` and `app:rw` unless the test says otherwise. Where the kernel has no Landlock they are skipped.
+
+| Test | Requirement | Start | Action | Expect |
+|---|---|---|---|---|
+| UNIT-WALL-01 | `DECK-06` | | Parse decks with `:r` and `:rw`: `/`, a path that ends in `/`, one with `..` in it, one with a space, a comma and a colon, one that ends in `:rw` before the mode, one with Greek letters. Write a deck and parse it again | Each gives the clean path and the mode. The deck written and read again is the same |
+| UNIT-WALL-02 | `DECK-06` | | Parse decks that end in `:w`, `:x`, `:`, `:R`, with no colon, with a space around the mode, with no path, and the empty text. Then decks whose path starts with a name, `.`, `..` or `~` | An error each time that says how a deck is written. For the second group it asks for a full path |
+| UNIT-WALL-03 | `DECK-01` | The scratch host | Print the files in `log` and `app`, run the program in `log`. Then print and list in `private`, list `/etc`, run the program in `private` by its path and through `sh`, copy the file of `private` into `app`. Then read the file of `private` through a link in `app`, through a linked folder, and by a path with `..` | The first three work. Every other command fails, its output holds nothing of `private`, and `app` holds no copy |
+| UNIT-WALL-04 | `DECK-02` | The scratch host | In `app`: make a file, add to it, rename it, remove it, make and remove a folder. In `log` and in `private`: make a file and a folder, write over the file, add to it, empty it, rename it, remove it, make a link, move the file of `app` in, move the file out to `app`, make a second name for the file in `app` | Each command in `app` works. Every other command fails, and the three folders are as they were |
+| UNIT-WALL-05 | `DECK-03` | The scratch host | A shell in a shell prints the file of `private`. A command writes a script into `app` and runs it. A command leaves a program in the background that copies the file of `private` after the command is over. A command behind the wall puts up a wall of its own that names `private`, and prints the file | Each try fails. With no wall around it, the last step prints the file |
+| UNIT-WALL-06 | `DECK-04` | A wall with no deck | List `/usr/bin`. Read 8 bytes from `/dev/urandom` and from `/dev/zero`. Write to `/dev/null`. Print a file of `/proc`. Then list `/etc` and the temp folder, print the file of `log`, make a file in `app`, write to `/dev/urandom` | The first five work. Every other command fails |
+| UNIT-WALL-07 | `DECK-01` | A deck on the file of `log` with `:r`, and one on the file of `app` with `:rw` | Print the file of `log`, print its neighbor, list `log`, write over the file of `log`. Write over the file of `app`, make a neighbor, remove the file | The file of `log` is printed and the file of `app` is written. Every other command fails |
+| UNIT-WALL-08 | `DECK-10` | A wall asked for with `log`, a folder that is not there, and a folder under that one | Look at what `open` gave back. Make the missing folder with a file, and print it. Then move `log` away, put a link to `private` in its place, and print the file at the old path and at the new one | The two missing decks came back. The folder made later is not open. The old path, which now leads to `private`, is not open. The moved folder still is |
+| UNIT-WALL-09 | `DECK-01` | The scratch host | List the open files of a command | Input, output, error output, and the folder that the listing itself reads. No open file of a deck |
+| UNIT-WALL-10 | `DECK-15` | | Ask whether the host is supported, for a kernel that does not know Landlock, one that has it switched off, Landlock 1 and 2, Landlock 3 and newer, and an error of another kind | "No Landlock" for the first two, "too old" for 1 and 2, no error from 3 on, an error for the last |
+| UNIT-WALL-11 | `DECK-01` | The scratch host | Start the second copy with no words, with no command, with a mode that is not `r` or `rw`, and with more modes than open files | Exit code 126 and the reason each time. The command has not run |
 
 ## `secrets`
 

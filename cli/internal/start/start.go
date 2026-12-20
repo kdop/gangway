@@ -9,6 +9,7 @@ import (
 	"io"
 	"os"
 	"os/signal"
+	"slices"
 	"strings"
 	"syscall"
 	"time"
@@ -24,6 +25,7 @@ import (
 	"github.com/kdop/gangway/cli/internal/session"
 	"github.com/kdop/gangway/cli/internal/settings"
 	"github.com/kdop/gangway/cli/internal/terminal"
+	"github.com/kdop/gangway/cli/internal/wall"
 	"github.com/kdop/gangway/shared/messages"
 )
 
@@ -94,7 +96,10 @@ const Usage = `How to start gangway:
   gangway login              store the Tailscale auth key of this host, once
   gangway --local [address]  start a session with a controller on this machine, with no Tailscale
 With a session:
-  --length <time>            how long the session lasts, such as 45m or 2h, in place of SESSION_LENGTH`
+  --length <time>            how long the session lasts, such as 45m or 2h, in place of SESSION_LENGTH
+  --deck <path>:<mode>       a folder that a command may reach, such as /var/log:r to read and run,
+                             or /srv/app:rw to write too. Once for each folder. A command then
+                             reaches the decks and nothing else`
 
 // Choice is what the words after the program's name ask for.
 type Choice struct {
@@ -105,6 +110,9 @@ type Choice struct {
 	// Length is the session's length asked for at start. Zero: none was
 	// asked for.
 	Length time.Duration
+	// Decks are the decks asked for at start. None: a command is not kept
+	// inside decks.
+	Decks []wall.Deck
 }
 
 // Plan reads the words after the program's name.
@@ -138,6 +146,16 @@ func Plan(args []string) (Choice, error) {
 				return Choice{}, errors.New("--length must be a time with a unit, more than zero, such as 45m or 2h\n" + Usage)
 			}
 			c.Length = d
+		case "--deck":
+			if i+1 == len(args) {
+				return bad()
+			}
+			i++
+			d, err := wall.Parse(args[i])
+			if err != nil {
+				return Choice{}, fmt.Errorf("--deck %s is not a deck: %w", args[i], err)
+			}
+			c.Decks = append(c.Decks, d)
 		default:
 			return bad()
 		}
@@ -157,6 +175,9 @@ func Run(args []string, stdin, stdout *os.File, stderr io.Writer) int {
 		if err := closeToOtherPrograms(); err != nil {
 			return fail(err)
 		}
+	}
+	if len(args) > 0 && args[0] == wall.Word {
+		return wall.Behind(args[1:])
 	}
 	choice, err := Plan(args)
 	if err != nil {
@@ -185,6 +206,23 @@ func Run(args []string, stdin, stdout *os.File, stderr io.Writer) int {
 	admin, err := settings.LoadAdmin()
 	if err != nil {
 		return fail(err)
+	}
+	// With decks, every command runs behind the wall.
+	var around *wall.Wall
+	var decks, skipped []string
+	if len(choice.Decks) > 0 {
+		if err := wall.Supported(); err != nil {
+			return fail(err)
+		}
+		var left []wall.Deck
+		around, left = wall.Open(choice.Decks)
+		for _, d := range choice.Decks {
+			if slices.Contains(left, d) {
+				skipped = append(skipped, d.String())
+			} else {
+				decks = append(decks, d.String())
+			}
+		}
 	}
 	host, _ := os.Hostname()
 	asked := s.SessionLength
@@ -269,6 +307,7 @@ func Run(args []string, stdin, stdout *os.File, stderr io.Writer) int {
 		Screen:   stdout,
 		Clock:    clock{},
 		Starter: &runner.OSStarter{
+			Wall: around,
 			Out:  func(piece []byte) { ev.post(func() { l.Output(piece) }) },
 			Exit: func(code int) { ev.post(func() { l.Exited(code) }) },
 		},
@@ -280,6 +319,8 @@ func Run(args []string, stdin, stdout *os.File, stderr io.Writer) int {
 		Host:          host,
 		Network:       reached,
 		Look:          look,
+		Decks:         decks,
+		Skipped:       skipped,
 	})
 
 	go readKeys(stdin, ev, &l)

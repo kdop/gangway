@@ -125,6 +125,9 @@ type world struct {
 	cliHome     string  // the home folder of the cli-tool. Empty: home
 	cliEnv      []string
 	cols        int // the columns of the cli-tool's terminal. Zero: not set
+	// ownTerminal makes the terminal of the test the one that /dev/tty names
+	// for the cli-tool and its commands.
+	ownTerminal bool
 
 	length  string    // the length asked for at the start of the cli-tool. Empty: none
 	admin   string    // the text of the admin file. Empty: there is no admin folder
@@ -292,6 +295,9 @@ func (w *world) startCli(settings []string) {
 	w.cli.Dir = w.cliHome
 	w.cli.Stdin, w.cli.Stdout, w.cli.Stderr = slave, slave, slave
 	w.cli.Env = w.cliEnviron(config)
+	if w.ownTerminal {
+		w.cli.SysProcAttr = &syscall.SysProcAttr{Setsid: true, Setctty: true}
+	}
 	if err := w.cli.Start(); err != nil {
 		t.Fatal(err)
 	}

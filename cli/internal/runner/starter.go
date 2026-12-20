@@ -5,6 +5,9 @@ import (
 	"os/exec"
 	"syscall"
 	"time"
+
+	"github.com/kdop/gangway/cli/internal/wall"
+	"golang.org/x/sys/unix"
 )
 
 // outputWait is how long the starter still reads the output after the
@@ -17,6 +20,8 @@ const outputWait = 500 * time.Millisecond
 type OSStarter struct {
 	Out  func(piece []byte)
 	Exit func(exitCode int)
+	// Wall keeps each command inside the decks. Nil: there is no wall.
+	Wall *wall.Wall
 }
 
 type osProcess struct{ pid int }
@@ -37,6 +42,14 @@ func (w *outWriter) Write(b []byte) (int, error) {
 // Start runs the command through the shell, with no keyboard.
 func (s *OSStarter) Start(shell, command string) (Process, error) {
 	cmd := exec.Command(shell, "-c", command)
+	if s.Wall != nil {
+		// Behind the wall the shell is started by a step in between, so a
+		// shell that cannot be started is found here.
+		if err := unix.Access(shell, unix.X_OK); err != nil {
+			return nil, &os.PathError{Op: "start", Path: shell, Err: err}
+		}
+		cmd = s.Wall.Command(shell, command)
+	}
 	cmd.Stdin = nil
 	cmd.Env = append(os.Environ(), "PAGER=cat", "TERM=dumb")
 	cmd.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}
