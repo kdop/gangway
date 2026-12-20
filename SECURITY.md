@@ -17,6 +17,18 @@ All of the above require the user to accept at least one malicious command. To m
 - Refuse a command you fully or partially do not understand.
 - Use Gangway only on a machine you can afford to lose.
 
+## Decks
+
+Start the cli-tool with decks, such as `gangway --deck /var/log:r --deck ~/app:rw`, and a command reaches those folders, the system folders it needs to run, and nothing else. The kernel keeps this wall, with Landlock. Behind it a command cannot write on the terminal of the cli-tool, and cannot read or change a file outside the decks.
+
+The wall does not hold these:
+
+- **All that a deck holds is open.** A deck on your home folder opens the auth key, your ssh keys and the cli-tool file.
+- **A program outside the wall can do the work.** A command can ask one that already runs, such as `docker` or `systemctl`.
+- **A command can see that a file outside the decks is there, and can change its rights.** It cannot read it or change what is in it.
+- **The network is not walled.**
+- **With no `--deck` there is no wall at all.**
+
 ## Report a hole
 
 Use the "Report a vulnerability" button on the Security tab of this repo. The report is private. Do not open a public issue for a hole.

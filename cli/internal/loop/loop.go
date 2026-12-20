@@ -86,6 +86,10 @@ type Parts struct {
 	Network string
 	// Look is how the screen is dressed.
 	Look terminal.Look
+	// Decks are the decks of the session, and Skipped the ones left out
+	// because their path is not there. Both are for the screen only.
+	Decks   []string
+	Skipped []string
 }
 
 // Loop holds the pieces. It is not safe for use from more than one
@@ -110,6 +114,8 @@ type Loop struct {
 	clock   Clock
 	host    string
 	network string
+	decks   []string
+	skipped []string
 	began   time.Time
 	cause   terminal.Cause // why the session ended
 	counts  *counts
@@ -122,7 +128,7 @@ type counts struct{ ran, refused int }
 // New puts the pieces together.
 func New(p Parts) *Loop {
 	l := &Loop{conn: p.Conn, log: p.Log, session: p.Session, length: p.Length,
-		clock: p.Clock, host: p.Host, network: p.Network, counts: &counts{}}
+		clock: p.Clock, host: p.Host, network: p.Network, decks: p.Decks, skipped: p.Skipped, counts: &counts{}}
 	if l.log == nil {
 		l.log = noLog{}
 	}
@@ -239,6 +245,8 @@ func (l *Loop) Begin() {
 		Log:     l.log.File(),
 		Address: l.session.Address(),
 		Key:     l.session.Key(),
+		Decks:   l.decks,
+		Skipped: l.skipped,
 	})
 	l.log.Session("started: it lasts " + terminal.Length(l.length))
 	l.check()

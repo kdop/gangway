@@ -105,6 +105,8 @@ type Start struct {
 	Log     string        // the log file. Empty: nothing is logged
 	Address string
 	Key     string
+	Decks   []string // the decks, as the user writes them. None: there is no wall
+	Skipped []string // the decks that were left out, because their path is not there
 }
 
 // Start shows the session: its host, its length, its log, and the line the
@@ -131,6 +133,22 @@ func (t *Terminal) Start(s Start) {
 	}
 	if s.Log != "" {
 		t.line(t.look.row("log", t.text(s.Log)))
+	}
+	for i, d := range s.Decks {
+		if i == 0 {
+			t.line(t.look.row("decks", t.text(d)))
+		} else {
+			t.line(under(t.text(d)))
+		}
+	}
+	if len(s.Decks) > 0 {
+		t.line(under("a command reaches these and nothing else"))
+	}
+	for _, d := range s.Skipped {
+		if len(s.Decks) == 0 && d == s.Skipped[0] {
+			t.line(t.look.row("decks", "none"))
+		}
+		t.line(under("skipped, it is not there: " + t.text(d)))
 	}
 	t.gap()
 	t.line("  Paste this line to the AI:")

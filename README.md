@@ -189,6 +189,18 @@ gangway
 
 For another length than 30 minutes: `gangway --length 45m`.
 
+To keep the commands inside the folders of the job, name those folders as decks:
+
+```
+gangway --deck /var/log:r --deck ~/app:rw
+```
+
+A deck is a full path, a colon and a mode. `:r` lets a command read what is there and run it. `:rw` lets it write there too. A command then reaches the decks, the system folders it needs to run, and nothing else: not your home folder, not `/etc`, not the terminal. The kernel keeps this wall, with Landlock, so it needs a kernel from 6.2 on. The terminal shows the decks when the session starts.
+
+A safe habit: give a wide folder as `:r`, and `:rw` only to the folder you work on. A deck on your whole home folder opens the auth key and the `gangway` program to every command.
+
+With no `--deck` there is no wall, and a command reaches all that you can.
+
 **4. Paste the line to the AI**
 
 Paste the line it prints to an AI that has the skill: see [Add skill to Claude Code](#add-skill-to-claude-code).
@@ -328,6 +340,7 @@ The skill, in Claude Code:
 ## Known limits
 
 - **A command you approved can make later commands run without your approval.** A command runs as you, on your terminal. It can write on the screen of the cli-tool and cover a real prompt with other text. On a kernel that allows it, or inside `tmux` or `screen`, it can press a key for you. It can replace the cli-tool file, so the next start runs another program. Read every command to its end, refuse one you do not understand, and use Gangway only on a machine you can afford to lose. Read more: [SECURITY.md](SECURITY.md#known-holes).
+- **Decks narrow that, and do not end it.** With `--deck`, a command cannot write on the terminal, and cannot replace the cli-tool file unless a deck holds it. But all that a deck holds is open. A command can ask a program that already runs outside the wall, such as `docker` or `systemctl`, to do the work. It can see that a file outside the decks is there, and change the rights of such a file. The network is not walled. A tool that is not in a system folder, such as one in `~/.local/bin`, runs only when a deck holds it, and `sudo` does nothing.
 - **AI on the web cannot use it as it is.** The AI must be able to send a POST request with the key in a header. A tool with a shell can, such as Claude Code. A chat on the web usually can only read a web address.
 - **No throttling, DDOS protection of any kind is implemented yet.
 

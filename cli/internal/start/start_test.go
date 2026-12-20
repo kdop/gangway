@@ -3,10 +3,12 @@ package start
 import (
 	"io"
 	"os"
+	"reflect"
 	"strings"
 	"testing"
 	"time"
 
+	"github.com/kdop/gangway/cli/internal/wall"
 	"github.com/kdop/gangway/shared/designcheck"
 )
 
@@ -56,7 +58,7 @@ func TestUNITSTART05_TheWordsAfterTheName(t *testing.T) {
 		{[]string{"--local", "http://127.0.0.1:9000"}, doLocal, "http://127.0.0.1:9000"},
 	} {
 		got, err := Plan(c.args)
-		if err != nil || got != (Choice{What: c.what, Address: c.address}) {
+		if err != nil || !reflect.DeepEqual(got, Choice{What: c.what, Address: c.address}) {
 			t.Fatalf("%v gave %+v, %v", c.args, got, err)
 		}
 	}
@@ -86,7 +88,7 @@ func TestUNITSTART07_TheLengthAskedForAtStart(t *testing.T) {
 		{[]string{"--local", "http://127.0.0.1:9000", "--length", "10m"}, Choice{What: doLocal, Address: "http://127.0.0.1:9000", Length: 10 * time.Minute}},
 	} {
 		got, err := Plan(c.args)
-		if err != nil || got != c.want {
+		if err != nil || !reflect.DeepEqual(got, c.want) {
 			t.Fatalf("%v gave %+v, %v, want %+v", c.args, got, err, c.want)
 		}
 	}
@@ -99,7 +101,7 @@ func TestUNITSTART07_TheLengthAskedForAtStart(t *testing.T) {
 		if err == nil || !strings.Contains(err.Error(), "gangway login") || !strings.Contains(err.Error(), "--length") {
 			t.Fatalf("%v gave %+v, %v, want the text on how to start", args, got, err)
 		}
-		if got != (Choice{}) {
+		if !reflect.DeepEqual(got, Choice{}) {
 			t.Fatalf("%v gave %+v with its error", args, got)
 		}
 	}
@@ -145,6 +147,45 @@ func TestUNITSTART09_OnlyTheTestBuildCanBeLeftOpen(t *testing.T) {
 	}
 	if leftOpen() {
 		t.Fatal("this build can be left open")
+	}
+}
+
+// UNIT-START-10. Requirement: DECK-06.
+func TestUNITSTART10_TheDecksAskedForAtStart(t *testing.T) {
+	log, app := wall.Deck{Path: "/var/log"}, wall.Deck{Path: "/srv/my app, v:2", Write: true}
+	for _, c := range []struct {
+		args []string
+		want Choice
+	}{
+		{[]string{"--deck", "/var/log:r"}, Choice{What: doSession, Decks: []wall.Deck{log}}},
+		{[]string{"--deck", "/var/log:r", "--local", "--deck", "/srv/my app, v:2:rw"}, Choice{What: doLocal, Decks: []wall.Deck{log, app}}},
+		{[]string{"--length", "5m", "--deck", "/var/log/:r"}, Choice{What: doSession, Length: 5 * time.Minute, Decks: []wall.Deck{log}}},
+	} {
+		got, err := Plan(c.args)
+		if err != nil || !reflect.DeepEqual(got, c.want) {
+			t.Fatalf("%v gave %+v, %v, want %+v", c.args, got, err, c.want)
+		}
+	}
+	// A deck that is written wrong: the error names it and says how one is written.
+	for _, deck := range []string{"/var/log:w", "/var/log:x", "/var/log:", "/var/log", "log:r", ".:rw", "../log:r", "~/log:r", ":r", ""} {
+		got, err := Plan([]string{"--deck", deck})
+		if err == nil || !strings.Contains(err.Error(), "--deck "+deck+" is not a deck") || !strings.Contains(err.Error(), wall.HowToWrite) {
+			t.Fatalf("the deck %q gave %+v, %v, want an error that names it and says how a deck is written", deck, got, err)
+		}
+		if !reflect.DeepEqual(got, Choice{}) {
+			t.Fatalf("the deck %q gave %+v with its error", deck, got)
+		}
+	}
+	for _, deck := range []string{"log:r", ".:rw", "../log:r"} {
+		if _, err := Plan([]string{"--deck", deck}); !strings.Contains(err.Error(), "full path") {
+			t.Fatalf("the deck %q gave %v, want an error that asks for a full path", deck, err)
+		}
+	}
+	// No deck after the word, and decks with login.
+	for _, args := range [][]string{{"--deck"}, {"--local", "--deck"}, {"login", "--deck", "/var/log:r"}} {
+		if _, err := Plan(args); err == nil || !strings.Contains(err.Error(), "gangway login") {
+			t.Fatalf("%v gave %v, want the text on how to start", args, err)
+		}
 	}
 }
 

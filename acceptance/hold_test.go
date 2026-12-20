@@ -32,6 +32,10 @@ var spot [1]byte
 // It runs in two steps, so that the parent is a program of the test and
 // not the shell: the first step only starts the second and waits.
 func attack() {
+	if os.Getenv(attackKind) == "wall" {
+		wallOfItsOwn(os.Getenv(attackTarget))
+		return
+	}
 	if os.Getenv(attackSpot) == "" {
 		self, err := os.Executable()
 		if err != nil {
