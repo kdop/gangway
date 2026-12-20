@@ -10,6 +10,8 @@ import (
 	"syscall"
 	"testing"
 	"time"
+
+	"github.com/kdop/gangway/cli/internal/wall"
 )
 
 // run is one real command. Its output is gathered until it ends.
@@ -234,6 +236,104 @@ func TestUNITRUNNER30_ABackgroundProgramOutlivesItsCommand(t *testing.T) {
 // UNIT-RUNNER-31. Requirement: GATE-11.
 func TestUNITRUNNER31_AShellThatIsNotThere(t *testing.T) {
 	r, err := start(t, filepath.Join(t.TempDir(), "no-such-shell"), "echo hi")
+	if err == nil {
+		t.Fatal("no error for a shell that is not there")
+	}
+	select {
+	case code := <-r.exited:
+		t.Fatalf("an exit was reported: %d", code)
+	case <-time.After(100 * time.Millisecond):
+	}
+}
+
+// A command behind the wall is this test program, started with wall.Word.
+func TestMain(m *testing.M) {
+	if len(os.Args) > 1 && os.Args[1] == wall.Word {
+		os.Exit(wall.Behind(os.Args[2:]))
+	}
+	os.Exit(m.Run())
+}
+
+// startBehind starts a real command behind a wall with these decks.
+func startBehind(t *testing.T, shell, command string, decks ...wall.Deck) (*run, error) {
+	t.Helper()
+	if err := wall.Supported(); err != nil {
+		if os.Getenv("GITHUB_ACTIONS") == "true" {
+			t.Fatalf("must not be skipped on GitHub: %v", err)
+		}
+		t.Skip(err)
+	}
+	around, skipped := wall.Open(decks)
+	if len(skipped) > 0 {
+		t.Fatalf("skipped %v", skipped)
+	}
+	r := &run{exited: make(chan int, 1)}
+	s := &OSStarter{
+		Out: func(piece []byte) {
+			r.mu.Lock()
+			r.out = append(r.out, piece...)
+			r.mu.Unlock()
+		},
+		Exit: func(code int) { r.exited <- code },
+		Wall: around,
+	}
+	proc, err := s.Start(shell, command)
+	r.proc = proc
+	if err == nil {
+		t.Cleanup(func() { proc.Kill() })
+	}
+	return r, err
+}
+
+// UNIT-RUNNER-36. Requirement: DECK-01, DECK-02, GATE-18, LIM-11.
+func TestUNITRUNNER36_ACommandBehindTheWall(t *testing.T) {
+	dir := t.TempDir()
+	open, shut := filepath.Join(dir, "open"), filepath.Join(dir, "shut")
+	for _, folder := range []string{open, shut} {
+		if err := os.Mkdir(folder, 0o700); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(filepath.Join(folder, "file"), []byte("the file of "+filepath.Base(folder)+"\n"), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	// Both outputs in their order, the plain surroundings, and the exit code
+	// of the shell, as with no wall.
+	r, err := startBehind(t, "/bin/sh", "cat "+open+"/file; cat "+shut+"/file; echo made > "+open+"/made; echo made > "+shut+"/made; echo $PAGER $TERM; exit 7", wall.Deck{Path: open, Write: true})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if code := r.wait(t, 5*time.Second); code != 7 {
+		t.Fatalf("exit code %d, want 7. Output: %q", code, r.output())
+	}
+	out := r.output()
+	if !strings.HasPrefix(out, "the file of open\n") || strings.Contains(out, "the file of shut") || !strings.HasSuffix(out, "cat dumb\n") {
+		t.Fatalf("the output is %q", out)
+	}
+	if _, err := os.Stat(filepath.Join(open, "made")); err != nil {
+		t.Fatal("no file was made in the deck")
+	}
+	if _, err := os.Stat(filepath.Join(shut, "made")); err == nil {
+		t.Fatal("a file was made outside the deck")
+	}
+
+	// A kill still reaches everything the command started.
+	r, err = startBehind(t, "/bin/sh", "sleep 300 & echo $!; wait")
+	if err != nil {
+		t.Fatal(err)
+	}
+	pid := firstPid(t, r)
+	if !alive(pid) {
+		t.Fatal("the background program is not running")
+	}
+	r.proc.Stop()
+	r.wait(t, 5*time.Second)
+	waitFor(t, "the background program is gone", func() bool { return !alive(pid) })
+}
+
+// UNIT-RUNNER-37. Requirement: GATE-11.
+func TestUNITRUNNER37_AShellThatIsNotThereBehindTheWall(t *testing.T) {
+	r, err := startBehind(t, filepath.Join(t.TempDir(), "no-such-shell"), "echo hi")
 	if err == nil {
 		t.Fatal("no error for a shell that is not there")
 	}

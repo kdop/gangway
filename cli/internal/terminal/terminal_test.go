@@ -828,6 +828,61 @@ func TestUNITTERMINAL40_ATimeInShortForm(t *testing.T) {
 	}
 }
 
+// UNIT-TERMINAL-41. Requirement: DECK-06, DECK-10.
+func TestUNITTERMINAL41_TheDecksAtTheStartOfASession(t *testing.T) {
+	const paste = "\n  Paste this line to the AI:\n\n/gangway:board https://controller.example gw_4f9c\n"
+	start := Start{
+		Length: 30 * time.Minute, Log: "/tmp/gangway-1/session.txt", Address: "https://controller.example", Key: "gw_4f9c",
+		Decks: []string{"/var/log:r", "/srv/my app:rw"},
+	}
+	w := newWorld()
+	w.t.Start(start)
+	w.wantScreen(t, "\n"+
+		"  session   30 min, then you are asked to extend\n"+
+		"  log       /tmp/gangway-1/session.txt\n"+
+		"  decks     /var/log:r\n"+
+		"            /srv/my app:rw\n"+
+		"            a command reaches these and nothing else\n"+paste)
+
+	// A deck that was left out comes last, with its path.
+	w = newWorld()
+	start.Decks, start.Skipped = []string{"/var/log:r"}, []string{"/srv/gone:rw"}
+	w.t.Start(start)
+	w.wantScreen(t, "\n"+
+		"  session   30 min, then you are asked to extend\n"+
+		"  log       /tmp/gangway-1/session.txt\n"+
+		"  decks     /var/log:r\n"+
+		"            a command reaches these and nothing else\n"+
+		"            skipped, it is not there: /srv/gone:rw\n"+paste)
+
+	// Every deck was left out.
+	w = newWorld()
+	start.Decks, start.Skipped = nil, []string{"/srv/gone:rw", "/srv/gone too:r"}
+	w.t.Start(start)
+	w.wantScreen(t, "\n"+
+		"  session   30 min, then you are asked to extend\n"+
+		"  log       /tmp/gangway-1/session.txt\n"+
+		"  decks     none\n"+
+		"            skipped, it is not there: /srv/gone:rw\n"+
+		"            skipped, it is not there: /srv/gone too:r\n"+paste)
+
+	// A path cannot paint on the screen.
+	w = newWorld()
+	start.Decks, start.Skipped = []string{"/srv/a\x1b[2Jb:r"}, nil
+	w.t.Start(start)
+	if strings.Contains(w.screen.String(), "\x1b[2J") {
+		t.Fatalf("a control code of a path got to the screen: %q", w.screen.String())
+	}
+
+	// With no deck there is no such row.
+	w = newWorld()
+	start.Decks = nil
+	w.t.Start(start)
+	w.wantScreen(t, "\n"+
+		"  session   30 min, then you are asked to extend\n"+
+		"  log       /tmp/gangway-1/session.txt\n"+paste)
+}
+
 func TestDesignAndGoTestsMatch(t *testing.T) {
 	designcheck.Match(t, "UNIT-TERMINAL", "terminal_test.go", "../../../shared/rawterm/rawterm_linux_test.go")
 }

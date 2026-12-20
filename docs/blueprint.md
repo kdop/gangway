@@ -15,7 +15,7 @@ SSH would do that, but SSH hands over a shell. The user has no say over what run
 The AI asks. A person at the host says yes or no. Only then does the command run.
 
 - Default is no. Nothing runs without a yes.
-- Nothing is hidden. The cli-tool's terminal shows everything the AI does on the host: each request, the answer given, the output as it is sent back, and how the command ended. This holds also for requests that need no prompt, such as a read inside a granted folder or a command under an allow rule.
+- Nothing is hidden. The cli-tool's terminal shows everything the AI does on the host: each request, the answer given, the output as it is sent back, and how the command ended. This holds also for requests that need no prompt, such as a command under an allow rule.
 - Access is short. A session ends on Ctrl+C or when its time is up.
 - Hosts are Linux only for now.
 
@@ -144,15 +144,29 @@ Gangway is for an AI to look into a small problem on a host. It is not for movin
 - Killing a command kills every program it started. The command is first asked to stop, so it can clean up, and is killed by force after a short time if it still runs.
 - A command is over when its shell ends. A program it left in the background runs on and is not killed: starting a service again is a normal thing to do while debugging. Such a program must send its output to a file.
 
-## Folder grants (later stage)
+## Decks
 
-Not in version 0.1. Until then every file read is asked like a command.
+Version 0.4. A deck is a folder, or one file, that the user opens to commands. A command reaches the decks and a small base of system folders, and nothing else. The kernel keeps the wall, with Landlock, so it holds whatever the command is and whatever it starts.
 
-- On start, the user names the folders the AI may read, for example `--allow /var/log --allow ~/app`.
-- A file inside a granted folder is read without a prompt. Naming the folder was the yes.
-- A file outside every granted folder is refused, with no prompt.
-- The cli-tool checks the real path, so a link that points outside a granted folder is refused.
-- Limit: this holds for file reads only. A command can touch any path the plain user can. Commands are still approved one by one, and they start in a granted folder. Locking a command inside a folder needs a sandbox, which comes later still.
+- The user names the decks at start, one option for each: `gangway --deck /var/log:r --deck ~/app:rw`. A deck is a full path, a colon and a mode.
+- The mode `r` lets a command read what is there and run it. The mode `rw` lets it also write, make, remove and rename there. There is no mode to write only: almost every tool that changes a file reads it first.
+- A deck on a folder holds all that lies under it. Landlock can only open, never shut, so a folder inside a deck cannot be left out. To hold a folder back, name its neighbors and not the folder above them.
+- The base is always open, or no plain tool would run: `/usr`, `/bin`, `/sbin`, `/lib` and `/lib64` to read and run, `/proc`, `/dev/urandom` and `/dev/zero` to read, and `/dev/null` to read and write.
+- Every command is still asked. A deck is a wall, not a yes.
+- The wall goes around each command and all it starts, not around the cli-tool. A program a command leaves in the background stays behind it.
+- A deck is tied to the folder that is there when the session starts. A command cannot move a deck by putting a link in its place.
+- A link or a `..` in a path does not lead out: the kernel guards the real file.
+- Behind the wall a command can gain no rights, so `sudo` does nothing there.
+- A host whose kernel has no Landlock, or one older than kernel 6.2, is not supported.
+
+Still to come in version 0.4: decks in the settings file, no session with no deck, a temp folder for each session, a warning for a deck that holds Gangway's own files, adding a deck in a live session, and telling the AI the decks. Until then a session with no `--deck` has no wall.
+
+What the wall does not hold:
+
+- All that a deck holds is open. A deck on the home folder opens the auth key and the cli-tool's own program.
+- A command can ask a program that already runs outside the wall to do the work, such as `docker` or `systemctl`.
+- A command can see that a file outside the decks is there, and can change the rights of such a file when the user owns it. Landlock has no rule for either.
+- The network is not walled.
 
 ## Always allow (no version yet)
 
@@ -177,9 +191,9 @@ Settings on the host come in three layers. Each layer can only narrow the one ab
 
 | Layer | Where | Who can change it | Holds |
 |---|---|---|---|
-| Admin | `/etc/gangway/` | Root only, with sudo | The outer bounds: the folders that may ever be granted, and the maximum session length |
+| Admin | `/etc/gangway/` | Root only, with sudo | The outer bounds: the maximum session length |
 | User | `~/.config/gangway/` | The user | The user's own defaults: the controller's Tailscale name, session length, time and size limits |
-| Session | Start options | The user, at each start | The choices for this one session, such as the granted folders and the length |
+| Session | Start options | The user, at each start | The choices for this one session, such as the decks and the length |
 
 - The admin layer exists because an approved command runs as the plain user, and the plain user can rewrite `~/.config/gangway/`. A bound kept only there could be changed by one careless `y`. A file owned by root cannot.
 - The cli-tool only reads `/etc/gangway/`. It never runs as root.
@@ -194,7 +208,7 @@ On the host:
 
 | What | Where |
 |---|---|
-| Admin bounds: grantable folders, maximum session length | `/etc/gangway/`, owned by root |
+| Admin bounds: maximum session length | `/etc/gangway/`, owned by root |
 | Settings: the controller's Tailscale name, session length, time and size limits | `~/.config/gangway/` |
 | Tailscale auth key from `login` | Same folder, own file, readable by its owner only |
 | Host token from pairing | Same folder, own file, readable by its owner only |
@@ -271,7 +285,6 @@ Every request and its answer is written to the log of the session on the host, w
 - Dashboard history that survives a restart
 - Always allow, and lists of safe commands
 - A fresh Tailscale auth key per session, made by the controller
-- Folder grants, and a sandbox that locks commands inside the granted folders
 
 ## Open questions
 

@@ -62,6 +62,15 @@ Lines of the cli-tool are set in by two spaces. Lines that come from a request o
 
 In the one-machine mode the line under the banner is `Connecting to` and the address, and the network row is `connected, on this machine only`.
 
+With decks, a row under the log names them, one on a line. A deck whose path is not there comes last:
+
+```
+  decks     /var/log:r
+            /srv/app:rw
+            a command reaches these and nothing else
+            skipped, it is not there: /srv/gone:r
+```
+
 On a host with a maximum, the session row says so. A length below it:
 
 ```

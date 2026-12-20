@@ -30,7 +30,7 @@ led to it.
 - **Linux hosts only for now.** Keep it simple.
 - **`login` once, then start with no questions.** The auth key is pasted at `login`, again when it runs out after 90 days at most, and kept in a file in the home folder that only the user can read.
 - **The install is one shell script that puts one file in the home folder, `~/.local/bin/gangway`, and checks it against the checksums of its release.** A host must need no root and no package manager, and a shell is on every host. The script changes no start file of the shell: it says what to add. The checksum is not a signature, so the build from the source stays the way that needs no trust in a release.
-- **The cli-tool does not guard its own key file from a command.** A command can read any file the plain user can, and holding it back needs a sandbox. The user must refuse a command that reads the key. The tag on the key limits what a stolen key can reach to the controller.
+- **The cli-tool does not guard its own key file from a command.** With no decks a command can read any file the plain user can, and with decks any file that a deck holds. The user keeps the key out of the decks, or must refuse a command that reads it. The tag on the key limits what a stolen key can reach to the controller.
 - **A command has a time limit and a size limit, and neither is strict.** They stop a hang and a flood. A small size limit also pushes the AI to ask for less.
 - **Past the time limit the AI is asked whether to go on; the cli-tool does the stopping.** The AI knows why it ran the command, its call must get "still running" in any case because AI tools cut off long calls, and the command is already approved. Only the cli-tool holds the running command.
 - **Past the size limit the output is cut, with a note at the end; nobody is asked and the command is not killed.** A command that prints a lot is often an install or a build, and killing it halfway can leave the host broken. A plain cut needs no question and no waiting.
@@ -61,10 +61,17 @@ led to it.
 - **The session key lives 30 minutes by default.** Access ends by itself.
 - **The session length can be set: a default on the host, a choice per session, and a maximum at admin level.** 30 minutes does not fit every job.
 - **When the time is up, the cli-tool asks the person at the terminal whether to extend.** No answer means no, the maximum caps the whole session, and the AI and the controller can never make a session longer. Otherwise a forgotten terminal would stay open, and access would no longer end by itself.
-- **The cli-tool grants access to named folders, at a later stage.** The AI should see only what the job needs. Not in version 0.1.
+- **The user names the folders a command may reach, as decks, and the kernel keeps the wall with Landlock.** The AI should see only what the job needs. A rule about the text of a command is beaten by a link or a redirect, so the rule is about what a command can reach. Landlock needs no root and no install.
+- **A deck is `:r` or `:rw`; there is no mode to write only.** `:rw` says what it gives. Almost every tool that changes a file reads it or lists its folder first, so a write with no read is near useless.
+- **`:r` lets a command run what is there too.** A debug job runs scripts and tools of the app, and `sh script` reads and runs a script all the same.
+- **`--deck` is given once for each deck, and takes full paths only.** With one option for one path, a path with a comma, a space or a colon works, and nothing needs an escape. A full path means the same from every folder.
+- **A small base is always open: the system folders to read and run, `/proc`, and three device files.** With no base, not even `ls` runs. The cost: a command can read in `/proc` how the other programs of the user were started.
+- **Any deck is allowed, the home folder too, and root sets no outer limit.** Landlock can only open, never shut, so "all but this" cannot be said. A deck that holds Gangway's own files gets a warning, not a refusal.
+- **A deck is tied to the folder that is there when it is made.** A command with a deck to write could otherwise put a link in the place of a second deck and move it.
+- **A host with no Landlock, or one older than kernel 6.2, is not supported.** A session that looks walled and is not is worse than none. Before 6.2 Landlock cannot shut the emptying of a file.
+- **Behind the wall a command can gain no rights.** The kernel takes a wall only from such a program. `sudo` was never supported.
 - **A command approved by hand runs through a shell.** Debugging needs pipes and redirection, and the user reads and approves the exact line.
 - **An allow rule by program name runs with no shell.** With a shell, `ls; rm -rf x` would pass as `ls`.
-- **Folder grants are hard for file reads only.** A command can touch any path the user can; holding it inside a folder needs a sandbox, which is left for later.
 - **The Landlock wall goes around each command, not around the cli-tool.** The danger is in what the AI asks to run. A lock never opens, so a locked cli-tool could not hand out one more folder in a live session. The cost, known and accepted: a fault in the cli-tool itself is not held by the wall. A setting that locks the cli-tool too may come later.
 - **The gate lives in the cli-tool, on the host.** The host is what gets hurt. A controller that is taken over can then only ask. A yes sent by the controller could be faked.
 - **Approval from the dashboard is later, and switched on per session.** It is comfort bought with trust in the controller, so it must be a choice.
