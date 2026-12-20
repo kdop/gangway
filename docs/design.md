@@ -1102,7 +1102,7 @@ A session, in order:
 1. Refuse to go on as root. Say why. (`HOST-01`)
 2. Refuse to go on when the input or the output is not a terminal. Say why. (`HOST-02`)
 3. Read the settings: the user's file, then the admin file. A mistake in either stops here, with the line. So does an admin file that cannot be trusted or read. (`SET-05`)
-   With decks: ask `wall` whether the host can keep the wall, and stop with the reason if not. Then make the wall. From then on every command runs behind it. With no deck there is no wall. (`DECK-01`, `DECK-15`)
+   Then the decks: the ones of `--deck`, or with none the `DECK` lines of the file. With no deck at all, say so and stop. Ask `wall` whether the host can keep the wall, and stop with the reason if not. Make the wall. When every deck was skipped because its path is not there, name them and stop. From then on every command runs behind the wall. (`DECK-01`, `DECK-09`, `DECK-10`, `DECK-15`)
 4. Pick the road: Tailscale with the auth key of `login`, or localhost. With no auth key, say to run `login` and stop. (`HOST-06`)
 5. Pick the look from the surroundings, and write the banner and the line that says the cli-tool connects (`SHOW-06`). Then `network` joins. On failure, say so and stop.
 6. Make the session and its key.
@@ -1187,6 +1187,7 @@ Go cannot run code of its own between the start of a new process and the load of
 - **The kernel must be able to shut the emptying of a file.** Landlock can do that from kernel 6.2 on. An older Landlock would let a command empty any file of the user, so a host with one is not supported. (`DECK-15`)
 - **What a newer kernel can shut is shut too.** From kernel 6.10 on, the wall also shuts the device calls on a device file outside an `rw` deck.
 - **The wall is about files only.** It does not shut the network, and it does not stop a command that asks a program outside the wall to do the work.
+- **Only the test build can act as a host with no Landlock.** One acceptance test needs such a host. A program built with the tag `gangwaytest` says that the kernel has no Landlock when `GANGWAY_TEST_NO_LANDLOCK` is `1`. No other build holds that code, and no setting, option or variable takes the wall away from any other build. (`DECK-15`)
 
 Known limits: a command can see that a file outside the decks is there, and can change the rights of such a file when the user owns it. Landlock has no rule for either.
 
@@ -1207,6 +1208,7 @@ Tests 03 to 09 and 11 put up the real wall, with real commands in scratch folder
 | UNIT-WALL-09 | `DECK-01` | The scratch host | List the open files of a command, behind the wall and with no wall | The same both times. No open file of a deck |
 | UNIT-WALL-10 | `DECK-15` | | Ask whether the host is supported, for a kernel that does not know Landlock, one that has it switched off, Landlock 1 and 2, Landlock 3 and newer, and an error of another kind | "No Landlock" for the first two, "too old" for 1 and 2, no error from 3 on, an error for the last |
 | UNIT-WALL-11 | `DECK-01` | The scratch host | Start the second copy with no words, with no command, with a mode that is not `r` or `rw`, and with more modes than open files | Exit code 126 and the reason each time. The command has not run |
+| UNIT-WALL-12 | `DECK-15` | The code of `wall` | Search it | The file that says whether the program acts as on a host with no Landlock says no, as fixed text with no package, and is in every build but the test build. The file that reads the surroundings is in the test build only |
 
 ## `secrets`
 

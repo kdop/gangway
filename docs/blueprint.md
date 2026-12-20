@@ -159,8 +159,9 @@ Version 0.4. A deck is a folder, or one file, that the user opens to commands. A
 - A link or a `..` in a path does not lead out: the kernel guards the real file.
 - Behind the wall a command can gain no rights, so `sudo` does nothing there.
 - A host whose kernel has no Landlock, or one older than kernel 6.2, is not supported.
+- With no deck there is no session: the cli-tool says so and stops. A deck whose path is not there is skipped, and the screen names it. When no deck is left, there is no session either.
 
-Still to come in version 0.4: no session with no deck, a temp folder for each session, a warning for a deck that holds Gangway's own files, adding a deck in a live session, and telling the AI the decks. Until then a session with no deck has no wall.
+Still to come in version 0.4: a temp folder for each session, a warning for a deck that holds Gangway's own files, adding a deck in a live session, and telling the AI the decks.
 
 What the wall does not hold:
 

@@ -19,7 +19,7 @@ All of the above require the user to accept at least one malicious command. To m
 
 ## Decks
 
-Start the cli-tool with decks, such as `gangway --deck /var/log:r --deck ~/app:rw`, and a command reaches those folders, the system folders it needs to run, and nothing else. The kernel keeps this wall, with Landlock. Behind it a command cannot write on the terminal of the cli-tool, and cannot read or change a file outside the decks.
+A session has decks, such as `gangway --deck /var/log:r --deck ~/app:rw`, and a command reaches those folders, the system folders it needs to run, and nothing else. The kernel keeps this wall, with Landlock. Behind it a command cannot write on the terminal of the cli-tool, and cannot read or change a file outside the decks.
 
 The wall does not hold these:
 
@@ -27,7 +27,7 @@ The wall does not hold these:
 - **A program outside the wall can do the work.** A command can ask one that already runs, such as `docker` or `systemctl`.
 - **A command can see that a file outside the decks is there, and can change its rights.** It cannot read it or change what is in it.
 - **The network is not walled.**
-- **With no `--deck` and no `DECK` line in the settings file there is no wall at all.**
+- **A deck on `/` is no wall at all.**
 
 ## Report a hole
 
