@@ -10,7 +10,7 @@ A running session. On one machine, with no Tailscale, use two terminals:
 
 ```
 gangway-controller -local
-gangway --local
+gangway --local --deck /var/log:r
 ```
 
 The controller listens on `127.0.0.1:8642`. The cli-tool prints a line of this form:
