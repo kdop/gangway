@@ -65,6 +65,7 @@ led to it.
 - **A command approved by hand runs through a shell.** Debugging needs pipes and redirection, and the user reads and approves the exact line.
 - **An allow rule by program name runs with no shell.** With a shell, `ls; rm -rf x` would pass as `ls`.
 - **Folder grants are hard for file reads only.** A command can touch any path the user can; holding it inside a folder needs a sandbox, which is left for later.
+- **The Landlock wall goes around each command, not around the cli-tool.** The danger is in what the AI asks to run. A lock never opens, so a locked cli-tool could not hand out one more folder in a live session. The cost, known and accepted: a fault in the cli-tool itself is not held by the wall. A setting that locks the cli-tool too may come later.
 - **The gate lives in the cli-tool, on the host.** The host is what gets hurt. A controller that is taken over can then only ask. A yes sent by the controller could be faked.
 - **Approval from the dashboard is later, and switched on per session.** It is comfort bought with trust in the controller, so it must be a choice.
 - **Approval is `y`/`n` in the cli-tool's terminal.** That terminal is already open, so version 0.1 needs no other screen.

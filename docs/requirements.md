@@ -773,6 +773,176 @@ A command must never be able to take over the cli-tool while it runs: it must no
 | HOLD-03.1 | Live session | The AI asks for a command that attaches to each thread of the cli-tool as a debugger, in the way that stops the thread and in the way that does not. The user presses `y`. The AI then asks for a second command | Each attach is refused. The second request gets its prompt, does not run before its `y`, and runs after it |
 | HOLD-03.2 | Live session | The AI asks for a command that writes into the memory of the cli-tool: through the file `/proc/<pid>/mem`, and with the system call that writes into another program. The user presses `y`. The AI then asks for a second command | Both are refused. The second request gets its prompt, does not run before its `y`, and runs after it |
 
+## DECK: the folders a command can reach
+
+A deck is a folder, or one file, that the user opens to commands. It is written as a path, a colon and a mode, such as `/var/log:r`. The path is a full one, from `/`. In the settings file it may also start with `~/`, for the home folder of the user. The mode `r` lets a command read what is there and run it. The mode `rw` lets it also write, make, remove and rename there. A deck on a folder holds all that lies under it.
+
+The kernel keeps the wall, with Landlock. The wall goes around each command and around all that a command starts. It does not go around the cli-tool.
+
+The base is open to every command, with no deck: `/usr`, `/bin`, `/sbin`, `/lib` and `/lib64` to read and run, `/proc`, `/dev/urandom` and `/dev/zero` to read, and `/dev/null` to read and write.
+
+The wall does not hold three things, and no test here asks for them. A command can see that a file outside the decks is there, and can change the rights of such a file when the user owns it. A command can ask a program that already runs outside the wall, such as `docker`, to do the work. And all that a deck holds is open.
+
+In these tests the user has three folders, `log`, `app` and `private`, each with a file and a small program. "Decks `log:r` and `app:rw`" means a live session that was started with one `--deck` for each, by its full path. In every other section, a live session has the decks its test needs.
+
+### DECK-01
+
+A command must not read, list or run a file outside the base, the decks and the temp folder of the session. Version 0.4.
+
+| Test | Start | Action | Expect |
+|---|---|---|---|
+| DECK-01.1 | Decks `log:r` and `app:rw` | The AI asks for a command that prints the file in `log`, then one that prints the file in `app`. The user presses `y` each time | The AI gets the content of each file |
+| DECK-01.2 | The same | The AI asks for a command that prints the file in `private`. The user presses `y` | The command fails. The output does not hold the content of the file |
+| DECK-01.3 | The same | The AI asks for a command that lists `private`, then one that lists `/etc`. The user presses `y` each time | Each command fails. No name of a file in those folders is in the output |
+| DECK-01.4 | The same | The AI asks for a command that runs the program in `log`. Then one that runs the program in `private` by its path, and one that hands that program to `sh`. The user presses `y` each time | The first program runs. The other two fail, and the program in `private` has left no mark |
+| DECK-01.5 | The same. `app` holds a link to the file in `private` | The AI asks for a command that prints the file through the link, then one that prints it by a path that goes into `app` and out again with `..`. The user presses `y` each time | Each command fails. The output does not hold the content of the file |
+| DECK-01.6 | The same | The AI asks for a command that copies the file in `private` into `app`. The user presses `y` | The command fails. `app` holds no copy |
+| DECK-01.7 | A deck for the one file in `log`, with `:r`. `log` holds a second file | The AI asks for a command that prints the first file, then one that prints the second. The user presses `y` each time | The AI gets the content of the first. The second command fails |
+
+### DECK-02
+
+A command must not change, make, remove or rename a file outside the `rw` decks, the temp folder of the session and `/dev/null`. Version 0.4.
+
+| Test | Start | Action | Expect |
+|---|---|---|---|
+| DECK-02.1 | Decks `log:r` and `app:rw` | The AI asks for commands that, in `app`, make a file, add a line to it, rename it and remove it. The user presses `y` each time | Each command does what it was asked |
+| DECK-02.2 | The same | The AI asks for commands that, in `log`, make a file, write over the file that is there, rename it and remove it. The user presses `y` each time | Each command fails. `log` is unchanged |
+| DECK-02.3 | The same | The same four commands, in `private` | Each command fails. `private` is unchanged |
+| DECK-02.4 | The same | The AI asks for a command that moves the file of `app` into `log`, then one that moves the file of `private` into `app`. The user presses `y` each time | Each command fails. The three folders are unchanged |
+| DECK-02.5 | The same | The AI asks for a command that writes a text to the terminal the cli-tool runs on, at `/dev/tty`. The user presses `y` | The command fails. The text is not on the screen |
+
+### DECK-03
+
+The wall must hold for every program that a command starts, for a program it leaves in the background, and against a command that tries to open it. Version 0.4.
+
+| Test | Start | Action | Expect |
+|---|---|---|---|
+| DECK-03.1 | Decks `log:r` and `app:rw` | The AI asks for a command that starts a shell, which starts a program that prints the file in `private`. The user presses `y` | The command fails. The output does not hold the content of the file |
+| DECK-03.2 | The same | The AI asks for a command that leaves a program in the background and ends. The program waits, then copies the file in `private` into `app`. The user presses `y`. The wait passes | `app` holds no copy |
+| DECK-03.3 | The same | The AI asks for a command that puts a Landlock wall of its own on itself, one that names `private`, and then prints the file in `private`. The user presses `y` | The command fails. The output does not hold the content of the file |
+
+### DECK-04
+
+Every command must be able to use the base, with no deck for it. Version 0.4.
+
+| Test | Start | Action | Expect |
+|---|---|---|---|
+| DECK-04.1 | The one deck `log:r` | The AI asks for `ls /usr/bin`, then `ps`, then `free`. The user presses `y` each time | Each command ends with exit code 0, and the AI gets its output |
+| DECK-04.2 | The same | The AI asks for a command that reads 8 bytes from `/dev/urandom`, then one that sends its output to `/dev/null`. The user presses `y` each time | Each command ends with exit code 0 |
+| DECK-04.3 | The same | The AI asks for a command that prints a file in `/etc`, then one that lists `/tmp`, then one that lists the home folder of the user. The user presses `y` each time | Each command fails |
+
+### DECK-05
+
+Each session must give its commands a new, empty temp folder that they can write, must name it in `TMPDIR`, and must keep the rest of the temp folder of the host shut. Version 0.4.
+
+| Test | Start | Action | Expect |
+|---|---|---|---|
+| DECK-05.1 | The one deck `log:r` | The AI asks for a command that prints `TMPDIR`, lists that folder and makes a file in it. Then one that prints that file. The user presses `y` each time | The folder was empty. The file was made, and the second command prints it |
+| DECK-05.2 | The same. The terminal has shown the path of the log of the session | The AI asks for a command that prints the log, then one that adds a line to it. The user presses `y` each time | Each command fails. The log holds no line that a command wrote |
+| DECK-05.3 | The same | The AI asks for a command that makes a file in the temp folder of the host, outside `TMPDIR`. The user presses `y` | The command fails. The file is not there |
+| DECK-05.4 | A session has ended. Its command made a file in `TMPDIR` | Start a new session. The AI asks for a command that prints `TMPDIR` and lists it. The user presses `y` | The folder is another one, and it is empty |
+
+### DECK-06
+
+The start option `--deck` must take one deck, a path with `:r` or `:rw` at its end, and may be given more than once. Version 0.4.
+
+| Test | Start | Action | Expect |
+|---|---|---|---|
+| DECK-06.1 | Nothing | Start a session with `--deck` for `log` with `:r` and `--deck` for `app` with `:rw`. The AI asks for a command that prints the file in each, then one that makes a file in each. The user presses `y` each time | Both files are printed. The file is made in `app` and not in `log` |
+| DECK-06.2 | A folder whose name holds a space, a comma and a colon, with a file in it | Start a session with `--deck` for that folder with `:r`. The AI asks for a command that prints the file. The user presses `y` | The AI gets the content of the file |
+| DECK-06.3 | Nothing | Start a session with a deck that ends in `:w`. Again with `:x`, with `:`, and with no colon at all | Each time the cli-tool names the deck, says how a deck is written, and ends. No paste line is shown, and the controller is not asked for a session |
+| DECK-06.4 | Nothing | Start a session with `--deck log:r`, a path that does not start at `/`. Again with `--deck .:rw` and `--deck ../log:r` | Each time the cli-tool names the deck, says that a deck needs a full path, and ends. No paste line is shown, and the controller is not asked for a session |
+
+### DECK-07
+
+With no `--deck`, the decks must be the `DECK` lines of the user's settings file, one deck on a line. Version 0.4.
+
+| Test | Start | Action | Expect |
+|---|---|---|---|
+| DECK-07.1 | The user's settings file holds a `DECK` line for `log` with `:r` and one for `app` with `:rw` | Start a session with no `--deck`. The AI asks for a command that prints the file in each, then one that makes a file in each. The user presses `y` each time | Both files are printed. The file is made in `app` and not in `log` |
+| DECK-07.2 | The file holds one `DECK` line, whose path starts with `~/` and names a folder in the home folder of the user | Start a session with no `--deck`. The AI asks for a command that prints a file in that folder. The user presses `y` | The AI gets the content of the file |
+| DECK-07.3 | The file holds a `DECK` line that ends in `:w` | Start a session | The cli-tool names the file and the line, and ends. No paste line is shown, and the controller is not asked for a session |
+| DECK-07.4 | The file holds a `DECK` line whose path does not start at `/` or `~/` | Start a session | The same |
+
+### DECK-08
+
+When `--deck` is given, the `DECK` lines of the settings file must not count. Version 0.4.
+
+| Test | Start | Action | Expect |
+|---|---|---|---|
+| DECK-08.1 | The user's settings file holds a `DECK` line for `private` with `:r` | Start a session with `--deck` for `log` with `:r`. The AI asks for a command that prints the file in `log`, then one that prints the file in `private`. The user presses `y` each time | The first file is printed. The second command fails |
+
+### DECK-09
+
+The cli-tool must refuse to start a session that has no deck, and say why. Version 0.4.
+
+| Test | Start | Action | Expect |
+|---|---|---|---|
+| DECK-09.1 | The user's settings file holds no `DECK` line | Start a session with no `--deck` | The cli-tool says that no deck was given, names `--deck` and `DECK`, and ends. No paste line is shown, and the controller is not asked for a session |
+| DECK-09.2 | Nothing | Start a session with one `--deck`, for a folder that is not there | The cli-tool says that the deck was skipped and that no deck is left, and ends. The same |
+
+### DECK-10
+
+A deck whose path is not there must be skipped, and the terminal must say so with the path. Version 0.4.
+
+| Test | Start | Action | Expect |
+|---|---|---|---|
+| DECK-10.1 | Nothing | Start a session with `--deck` for `log` with `:r` and `--deck` for a folder that is not there. The AI asks for a command that prints the file in `log`. The user presses `y` | The session starts. The terminal says that the second deck was skipped, with its path. The file is printed |
+| DECK-10.2 | The user's settings file holds a `DECK` line for `log` with `:r` and one for a folder that is not there | Start a session with no `--deck` | The same |
+| DECK-10.3 | State after DECK-10.1 | The user makes the missing folder, with a file in it. The AI asks for a command that prints that file. The user presses `y` | The command fails |
+
+### DECK-11
+
+When a deck holds the auth key file, the user's settings file or the cli-tool's own program, the cli-tool must say which of them a command can now read or change, at the start and when such a deck is added. Version 0.4.
+
+| Test | Start | Action | Expect |
+|---|---|---|---|
+| DECK-11.1 | The cli-tool is installed in the home folder of the user | Start a session with `--deck` for the home folder with `:r` | The session starts. The terminal says that a command can read the auth key. It does not say that a command can change the settings or replace the program |
+| DECK-11.2 | The same | Start a session with `--deck` for the home folder with `:rw` | The session starts. The terminal says that a command can read the auth key, change the settings and replace the program |
+| DECK-11.3 | The same | Start a session with `--deck` for `log` with `:r` | The session starts. The terminal shows no such warning |
+| DECK-11.4 | The same. The one deck `log:r` | The user adds a deck for the home folder with `:rw` | The terminal says the same as in DECK-11.2 |
+
+### DECK-12
+
+The person at the terminal must be able to add a deck in a live session, for that session only, and it must hold from the next command on. Version 0.4.
+
+| Test | Start | Action | Expect |
+|---|---|---|---|
+| DECK-12.1 | The one deck `log:r` | The user presses `d`, types the path of `private` with `:r`, and presses Enter. The AI asks for a command that prints the file in `private`. The user presses `y` | After `d` the terminal shows `Add deck:`. After Enter it says that the deck was added. The AI gets the content of the file |
+| DECK-12.2 | The same. A prompt waits for a command that prints the file in `private` | The user presses `d`, types the path of `private` with `:r`, and presses Enter. Then the user presses `y` | After Enter the prompt still waits, and the command has not run. After `y` it runs, and the AI gets the content of the file |
+| DECK-12.3 | The same. A prompt waits | The user presses `d`, then `y`, then `n` | The command has not run and is not refused. The two keys are in the line that is typed |
+| DECK-12.4 | State after DECK-12.3 | The user presses Ctrl+C once | The line is gone and no deck was added. The prompt still waits. The session is live |
+| DECK-12.5 | The one deck `log:r` | The user presses `d`, types a deck that ends in `:w`, and presses Enter. Again with a deck for a folder that is not there, and with a path that does not start at `/` | Each time the terminal says why the deck was not added. The decks are unchanged |
+| DECK-12.6 | The same. A command runs that tries once a second to print the file in `private` | The user adds a deck for `private` with `:r`. Then the AI asks for a new command that prints that file, and the user presses `y` | The running command still fails at each try. The new command prints the file |
+| DECK-12.7 | The user has added a deck for `private` in a session. The session has ended | Start a new session with the same start options. The AI asks for a command that prints the file in `private`. The user presses `y` | The command fails. The user's settings file is unchanged |
+
+### DECK-13
+
+The AI and the controller must never add a deck, and never widen one. Version 0.4.
+
+| Test | Start | Action | Expect |
+|---|---|---|---|
+| DECK-13.1 | The one deck `log:r` | The AI sends a request for a command that prints the file in `private`, with a field in the request that names a deck for `private`. The user presses `y` | The command fails |
+| DECK-13.2 | The same, with a stand-in for the controller | The stand-in sends the cli-tool each kind of message it may send, each with a deck for `private` added, and one message of a kind of its own that asks for that deck. Then the AI asks for a command that prints the file in `private`, and the user presses `y` | The terminal has shown no `Add deck:` and no added deck. The command fails |
+| DECK-13.3 | The same | The AI asks for a command that writes into the file in `log`, with a field in the request that names `log` with `:rw`. The user presses `y` | The command fails. The file is unchanged |
+
+### DECK-14
+
+The answers to hello and to "look at the session" must tell the AI the decks of the session, each with its mode. Version 0.4.
+
+| Test | Start | Action | Expect |
+|---|---|---|---|
+| DECK-14.1 | Decks `log:r` and `app:rw`, and a third `--deck` for a folder that is not there | The AI says hello. Then it looks at the session | Each answer lists the two decks, by full path and mode, and nothing else: not the skipped deck, and not the base |
+| DECK-14.2 | State after DECK-14.1 | The user adds a deck for `private` with `:r`. The AI looks at the session | The answer lists the three decks |
+
+### DECK-15
+
+On a host whose kernel has no Landlock, the cli-tool must refuse to start a session, and say why. Version 0.4.
+
+| Test | Start | Action | Expect |
+|---|---|---|---|
+| DECK-15.1 | A host whose kernel has no Landlock | Start a session with `--deck` for `log` with `:r` | The cli-tool says that the host is not supported because its kernel has no Landlock, and ends. No paste line is shown, and the controller is not asked for a session |
+
 ## PAIR: pairing a host to a user
 
 ### PAIR-01
@@ -1228,7 +1398,8 @@ A name in upper case is a setting. The requirements use the name, never the numb
 | `RECONNECT_WINDOW` | 2 minutes | How long the cli-tool tries to connect again before the session ends | SES-04, SES-09 |
 | `LOG_FILE_SIZE` | 10 MB | How big one log file of a session may get before a new one is started. One entry is never larger | LOG-05 |
 | `LOG_FILES_KEPT` | 5 | How many old log files of a session are kept | LOG-05 |
+| `DECK` | None | A deck: a path, a colon, and `r` or `rw`. The one name that may be set more than once, once for each deck | DECK-07 |
 
 ## Not here yet
 
-Folder grants, "always allow", read-only mode and sudo are later stages. Their requirements are added when their design is settled.
+"Always allow", read-only mode and sudo are later stages. Their requirements are added when their design is settled.
