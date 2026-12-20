@@ -293,6 +293,7 @@ func Run(args []string, stdin, stdout *os.File, stderr io.Writer) int {
 			MaxWaiting:     s.MaxWaitingRequests,
 		},
 		LengthSeconds: session.Seconds(length),
+		Decks:         decks,
 	}, handler{ev, &l})
 	if err != nil {
 		return fail(fmt.Errorf("cannot reach the controller at %s: %w", road.Address(), err))

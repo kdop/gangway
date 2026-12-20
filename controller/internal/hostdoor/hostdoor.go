@@ -90,6 +90,9 @@ func (d *Door) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		Relay:   relay.New(h.send),
 	}
 	sess.Counts(d.Store.Now(), seconds(first.LengthSeconds))
+	if first.Decks != nil {
+		sess.SetDecks(*first.Decks)
+	}
 	if err := d.Store.Add(sess); err != nil {
 		refuse(conn, err.Error())
 		return
@@ -122,10 +125,14 @@ func (d *Door) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			sess.TimeIsUp()
 		case messages.TypeExtended:
 			sess.Extended(d.Store.Now(), seconds(msg.SecondsLeft))
+		case messages.TypeDecks:
+			if msg.Decks != nil {
+				sess.SetDecks(*msg.Decks)
+			}
 		}
 		// Any other type is dropped. No message from a host can do more
-		// than answer its own requests, tell its own time or end its own
-		// session.
+		// than answer its own requests, tell its own time and decks or end
+		// its own session.
 	}
 }
 

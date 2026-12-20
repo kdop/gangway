@@ -65,6 +65,8 @@ type Start struct {
 	Limits  messages.Limits
 	// LengthSeconds is the length the session starts with.
 	LengthSeconds int
+	// Decks are the decks of the session, for the AI to read.
+	Decks []string
 }
 
 // Conn is a live connection. Its send methods may be called from any
@@ -115,14 +117,18 @@ func dial(ctx context.Context, client *http.Client, controller string, start Sta
 	ws.SetReadLimit(readLimit)
 
 	limits := start.Limits
-	hello, _ := json.Marshal(messages.Message{
+	first := messages.Message{
 		Type:    messages.TypeSessionStart,
 		KeyHash: start.KeyHash,
 		Host:    start.Host,
 		Limits:  &limits,
 
 		LengthSeconds: start.LengthSeconds,
-	})
+	}
+	if len(start.Decks) > 0 {
+		first.Decks = &start.Decks
+	}
+	hello, _ := json.Marshal(first)
 	if err := ws.Write(ctx, websocket.MessageText, hello); err != nil {
 		ws.CloseNow()
 		return nil, "", fmt.Errorf("cannot start the session: %w", err)
@@ -183,6 +189,15 @@ func (c *Conn) TimeUp() {
 // Extended says the user extended the session, and how long it has now.
 func (c *Conn) Extended(secondsLeft int) {
 	c.send(messages.Message{Type: messages.TypeExtended, SecondsLeft: secondsLeft})
+}
+
+// Decks says which decks the session has now, after the user added one.
+// The controller only notes them, for the AI to read.
+func (c *Conn) Decks(decks []string) {
+	if decks == nil {
+		decks = []string{}
+	}
+	c.send(messages.Message{Type: messages.TypeDecks, Decks: &decks})
 }
 
 // Close tells the controller that the session ends, waits a short time for

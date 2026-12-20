@@ -1088,3 +1088,80 @@ func TestDECK13_2_TheControllerCannotAddADeck(t *testing.T) {
 		t.Fatal("the terminal shows a deck that was added")
 	}
 }
+
+// decksIn gives the decks that an answer of the API lists.
+func decksIn(t *testing.T, got answer) []string {
+	t.Helper()
+	var body struct {
+		Decks *[]string `json:"decks"`
+	}
+	if err := json.Unmarshal([]byte(got.Body), &body); err != nil || got.Status != 200 || body.Decks == nil {
+		t.Fatalf("want an answer with decks, got %d %s (%v)", got.Status, got.Body, err)
+	}
+	return *body.Decks
+}
+
+func TestDECK14_1_TheAIIsToldTheDecks(t *testing.T) {
+	d := deckFolders(t)
+	gone := filepath.Join(d.root, "gone") + ":r"
+	if err := landlock(); err != nil {
+		skip(t, "this host has no Landlock: "+err.Error())
+	}
+	d.start(t, "log:r", "app:rw", gone)
+	want := []string{d.log + ":r", d.app + ":rw"}
+	// The first hello of the session: the test has said none yet.
+	hello := d.hello()
+	if got := decksIn(t, hello); !slices.Equal(got, want) {
+		t.Fatalf("hello lists the decks %q, want %q", got, want)
+	}
+	session, err := d.call(context.Background(), "GET", "/v1/session", "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := decksIn(t, session); !slices.Equal(got, want) {
+		t.Fatalf("the session lists the decks %q, want %q", got, want)
+	}
+	for _, body := range []string{hello.Body, session.Body} {
+		for _, never := range []string{"gone", "/usr", "/proc", "/dev/null", "tmp\""} {
+			if strings.Contains(body, never) {
+				t.Fatalf("the answer holds %q: %s", never, body)
+			}
+		}
+	}
+
+	// DECK-14.2: a deck that the user adds.
+	d.addDeck(d.private + ":r")
+	d.added(d.private + ":r")
+	want = append(want, d.private+":r")
+	d.until("the session lists the three decks", func() bool {
+		got, err := d.call(context.Background(), "GET", "/v1/session", "")
+		if err != nil || got.Status != 200 {
+			return false
+		}
+		return slices.Equal(decksIn(t, got), want)
+	})
+}
+
+func TestDECK14_2_TheAIIsToldAnAddedDeck(t *testing.T) {
+	d := newDeckWorld(t, "log:r")
+	d.addDeck(d.private + ":rw")
+	d.added(d.private + ":rw")
+	want := []string{d.log + ":r", d.private + ":rw"}
+	d.until("the session lists the two decks", func() bool {
+		got, err := d.call(context.Background(), "GET", "/v1/session", "")
+		if err != nil || got.Status != 200 {
+			return false
+		}
+		return slices.Equal(decksIn(t, got), want)
+	})
+	// A deck that was not added is not told.
+	d.addDeck(d.app + ":w")
+	d.shows("Not added: ")
+	got, err := d.call(context.Background(), "GET", "/v1/session", "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if now := decksIn(t, got); !slices.Equal(now, want) {
+		t.Fatalf("the session lists the decks %q, want %q", now, want)
+	}
+}

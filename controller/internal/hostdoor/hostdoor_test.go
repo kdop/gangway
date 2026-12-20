@@ -3,6 +3,7 @@ package hostdoor
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -460,6 +461,48 @@ func TestUNITHOSTDOOR16_AHostTellsItsOwnTimeOnly(t *testing.T) {
 	}
 	// The door sends nothing about the time, to either host.
 	for name, c := range map[string]*client{"the host that told its time": one, "the other host": other} {
+		ctx, stop := context.WithTimeout(context.Background(), 150*time.Millisecond)
+		_, b, err := c.conn.Read(ctx)
+		stop()
+		if err == nil {
+			t.Fatalf("%s got a message: %s", name, b)
+		}
+	}
+}
+
+// UNIT-HOSTDOOR-17. Requirement: DECK-14, DECK-13.
+func TestUNITHOSTDOOR17_TheDecksAHostTells(t *testing.T) {
+	f := newFixture(t, &Door{})
+	c := f.connect()
+	first := start(keyK)
+	first.Decks = &[]string{"/var/log:r", "/srv/app:rw"}
+	c.send(first)
+	if msg, ok := c.read(); !ok || msg.Type != messages.TypeSessionOK || msg.Decks != nil {
+		t.Fatalf("got %+v (ok=%v), want session_ok with no decks", msg, ok)
+	}
+	sess := f.store.Find(keyK)
+	if got := fmt.Sprint(sess.Decks()); got != "[/var/log:r /srv/app:rw]" {
+		t.Fatalf("the decks of the session are %s", got)
+	}
+	other, sessOther := f.live(keyL)
+	if len(sessOther.Decks()) != 0 {
+		t.Fatalf("a session that told no decks has %q", sessOther.Decks())
+	}
+
+	c.send(messages.Message{Type: messages.TypeDecks, Decks: &[]string{"/var/log:r", "/srv/app:rw", "/etc:r"}})
+	f.waitFor("the new decks are noted", func() bool { return fmt.Sprint(sess.Decks()) == "[/var/log:r /srv/app:rw /etc:r]" })
+	// A decks message with no list changes nothing.
+	c.send(messages.Message{Type: messages.TypeDecks})
+	c.send(messages.Message{Type: messages.TypeTimeUp})
+	f.waitFor("the time is up", func() bool { _, up := sess.Time(f.store.Now()); return up })
+	if got := fmt.Sprint(sess.Decks()); got != "[/var/log:r /srv/app:rw /etc:r]" {
+		t.Fatalf("the decks of the session are %s", got)
+	}
+	// A host tells its own decks only, and the door sends no deck to a host.
+	if len(sessOther.Decks()) != 0 {
+		t.Fatalf("the other session got the decks %q", sessOther.Decks())
+	}
+	for name, c := range map[string]*client{"the host that told its decks": c, "the other host": other} {
 		ctx, stop := context.WithTimeout(context.Background(), 150*time.Millisecond)
 		_, b, err := c.conn.Read(ctx)
 		stop()

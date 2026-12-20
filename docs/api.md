@@ -40,6 +40,7 @@ curl -sS -X POST "$GW/v1/hello" -H "Authorization: Bearer $KEY"
   "host": "web-3",
   "seconds_left": 1771,
   "time_up": false,
+  "decks": ["/var/log:r", "/srv/app:rw"],
   "limits": { "command_seconds": 60, "answer_seconds": 60 },
   "requests": { "waiting": 0, "max_waiting": 20, "running": null }
 }
@@ -169,6 +170,7 @@ curl -sS "$GW/v1/session" \
   "host": "web-3",
   "seconds_left": 1679,
   "time_up": false,
+  "decks": ["/var/log:r", "/srv/app:rw"],
   "limits": { "command_seconds": 60, "answer_seconds": 60 },
   "requests": { "waiting": 0, "max_waiting": 20, "running": "r_bbd82b3022e77412" }
 }
@@ -179,6 +181,7 @@ curl -sS "$GW/v1/session" \
 | `host` | The name of the host |
 | `seconds_left` | The time until the session's time is up. Only the person at the host can extend it |
 | `time_up` | True once the time is up. New requests are then refused |
+| `decks` | The folders a command can reach, each with its mode: `:r` to read and run, `:rw` to write too. A command reaches these, the system folders it needs to run and a temp folder of its own, and nothing else. Only the person at the host can add one |
 | `limits.command_seconds` | How long a command runs before you get `running` |
 | `limits.answer_seconds` | How long you have to call `wait` or `stop` |
 | `requests.waiting` | How many of your requests wait for the person at the host |

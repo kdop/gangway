@@ -252,7 +252,7 @@ func TestAPI01_Hello(t *testing.T) {
 	w.startSession(keyK, "web-3")
 	r := w.hello(keyK)
 	token, _ := r.fields["caller_token"].(string)
-	want := `{"caller_token":"` + token + `","host":"web-3","seconds_left":1800,"time_up":false,"limits":{"command_seconds":45,"answer_seconds":30},"requests":{"waiting":0,"max_waiting":7,"running":null}}`
+	want := `{"caller_token":"` + token + `","host":"web-3","seconds_left":1800,"time_up":false,"decks":[],"limits":{"command_seconds":45,"answer_seconds":30},"requests":{"waiting":0,"max_waiting":7,"running":null}}`
 	if r.status != http.StatusOK || !strings.HasPrefix(token, messages.CallerPrefix) || strings.TrimSpace(r.body) != want {
 		t.Fatalf("hello gave %d %s, want %s", r.status, r.body, want)
 	}
@@ -316,7 +316,7 @@ func TestAPI04_SessionTellsWhatTheHostGave(t *testing.T) {
 		}
 		time.Sleep(10 * time.Millisecond)
 	}
-	want := `{"host":"web-3","seconds_left":1800,"time_up":false,"limits":{"command_seconds":45,"answer_seconds":30},"requests":{"waiting":1,"max_waiting":7,"running":"` + req.ID + `"}}`
+	want := `{"host":"web-3","seconds_left":1800,"time_up":false,"decks":[],"limits":{"command_seconds":45,"answer_seconds":30},"requests":{"waiting":1,"max_waiting":7,"running":"` + req.ID + `"}}`
 	if r.status != http.StatusOK || strings.TrimSpace(r.body) != want {
 		t.Fatalf("session gave %d %s, want %s", r.status, r.body, want)
 	}

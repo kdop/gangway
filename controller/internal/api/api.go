@@ -84,11 +84,13 @@ type requestsBody struct {
 }
 
 type sessionBody struct {
-	Host        string       `json:"host"`
-	SecondsLeft int          `json:"seconds_left"`
-	TimeUp      bool         `json:"time_up"`
-	Limits      limitsBody   `json:"limits"`
-	Requests    requestsBody `json:"requests"`
+	Host        string `json:"host"`
+	SecondsLeft int    `json:"seconds_left"`
+	TimeUp      bool   `json:"time_up"`
+	// Decks are the folders a command can reach, as the host told them.
+	Decks    []string     `json:"decks"`
+	Limits   limitsBody   `json:"limits"`
+	Requests requestsBody `json:"requests"`
 }
 
 // hello makes the caller the owner of the key and hands over the caller
@@ -116,11 +118,15 @@ func (a *api) stateOf(sess *sessions.Session) sessionBody {
 		Host:        sess.Host,
 		SecondsLeft: left,
 		TimeUp:      timeUp,
+		Decks:       sess.Decks(),
 		Limits:      limitsBody{sess.Limits.CommandSeconds, sess.Limits.AnswerSeconds},
 		Requests:    requestsBody{Waiting: waiting, MaxWaiting: sess.Limits.MaxWaiting},
 	}
 	if running != "" {
 		body.Requests.Running = &running
+	}
+	if body.Decks == nil {
+		body.Decks = []string{}
 	}
 	return body
 }
