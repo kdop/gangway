@@ -39,6 +39,8 @@ type world struct {
 	closed []string
 
 	stimers []sessionTimer // the timers of the session's clock
+
+	added []string // the decks that were added
 }
 
 type sessionTimer struct {
@@ -115,7 +117,18 @@ func newWorldLogged(t *testing.T, change func(*settings.Settings), length, max t
 	w.l = New(Parts{Settings: s, Session: sess, Conn: w, Screen: &w.screen, Clock: w, Starter: w, Timers: timers{w},
 		SessionTimers: sessionTimers{w}, Length: length,
 		Admin: settings.Admin{SessionMax: max, File: "/etc/gangway/settings"}, Log: record,
-		Host: hostOfTests, Network: networkOfTests, Look: lookOfTests})
+		Host: hostOfTests, Network: networkOfTests, Look: lookOfTests,
+		AddDeck: func(text string) (string, []string, error) {
+			switch text {
+			case "bad":
+				return "", nil, errors.New("bad is not a deck")
+			case "/home:rw":
+				w.added = append(w.added, text)
+				return text, []string{"warning: one", "warning: two"}, nil
+			}
+			w.added = append(w.added, text)
+			return text, nil, nil
+		}})
 	return w
 }
 
@@ -924,6 +937,106 @@ func TestUNITLOOP28_AtTheMaximumARunningCommandIsNotKilled(t *testing.T) {
 		t.Fatalf("a question was shown at the maximum: %q", w.screen.String())
 	}
 	w.wantStarts(t, "echo a")
+}
+
+// UNIT-LOOP-33. Requirement: DECK-12.
+func TestUNITLOOP33_TheUserTypesADeck(t *testing.T) {
+	w := live(t)
+	w.press("d")
+	if w.screen.String() != "  Add deck: " {
+		t.Fatalf("after d the screen ends with %q", w.screen.String())
+	}
+	w.press("/srv/app:rw")
+	if w.screen.String() != "  Add deck: /srv/app:rw" || len(w.added) != 0 {
+		t.Fatalf("the screen ends with %q, and %q was added before Enter", w.screen.String(), w.added)
+	}
+	w.press("\r")
+	if fmt.Sprint(w.added) != "[/srv/app:rw]" || !strings.HasSuffix(w.screen.String(), "\n  Deck added: /srv/app:rw. It holds from the next command on.\n") {
+		t.Fatalf("added %q, and the screen ends with %q", w.added, w.screen.String())
+	}
+
+	// At a prompt, the keys go into the line. A y in a path is not a yes.
+	w.ask("a")
+	w.press("d/yn/yes:r")
+	w.wantSent(t)
+	w.wantStarts(t)
+	if !strings.HasSuffix(w.screen.String(), "\n  Add deck: /yn/yes:r") {
+		t.Fatalf("the screen ends with %q", w.screen.String())
+	}
+	w.press("\n")
+	if fmt.Sprint(w.added) != "[/srv/app:rw /yn/yes:r]" || w.prompts("a") != 2 || !strings.HasSuffix(w.screen.String(), question) {
+		t.Fatalf("added %q. The prompt was drawn %d times, and the screen ends with %q", w.added, w.prompts("a"), w.screen.String())
+	}
+	w.wantSent(t)
+	w.press("y")
+	w.wantSent(t, "started a")
+
+	// While a command runs. Backspace takes a letter away, an arrow does nothing.
+	w.press("d/ab\x7f\x1b[Ac:r\r")
+	if fmt.Sprint(w.added) != "[/srv/app:rw /yn/yes:r /ac:r]" {
+		t.Fatalf("added %q", w.added)
+	}
+	if w.stops != 0 || w.kills != 0 {
+		t.Fatal("the running command was stopped")
+	}
+	w.l.Exited(0)
+
+	// A deck that holds a file of gangway itself: the warnings follow.
+	w.press("d/home:rw\r")
+	if !strings.HasSuffix(w.screen.String(), "\n  Deck added: /home:rw. It holds from the next command on.\n  warning: one\n  warning: two\n") {
+		t.Fatalf("the screen ends with %q", w.screen.String())
+	}
+}
+
+// UNIT-LOOP-34. Requirement: DECK-12, DECK-13.
+func TestUNITLOOP34_ADeckThatIsNotAdded(t *testing.T) {
+	w := live(t)
+	w.ask("a")
+	// Ctrl+C drops the line. It does not answer the prompt and does not end
+	// the session.
+	w.press("d/srv/app:rw")
+	w.press("\x03")
+	if len(w.added) != 0 || w.l.State() != Live || !strings.Contains(w.screen.String(), "\n  No deck was added.\n") || w.prompts("a") != 2 {
+		t.Fatalf("added %q, state %v, the prompt was drawn %d times, the screen: %q", w.added, w.l.State(), w.prompts("a"), w.screen.String())
+	}
+	w.wantSent(t)
+	// The keys reach the gate again.
+	w.pass(3 * time.Second)
+	w.press("n")
+	w.wantSent(t, "refused a user")
+
+	// A deck that the wall does not take, and an empty line.
+	w.press("dbad\r")
+	if len(w.added) != 0 || !strings.HasSuffix(w.screen.String(), "\n  Not added: bad is not a deck\n") {
+		t.Fatalf("added %q, and the screen ends with %q", w.added, w.screen.String())
+	}
+	w.press("d  \r")
+	if len(w.added) != 0 || !strings.HasSuffix(w.screen.String(), "\n  No deck was added.\n") {
+		t.Fatalf("added %q, and the screen ends with %q", w.added, w.screen.String())
+	}
+
+	// At the question to extend, d is a key like any other.
+	w.timeUp()
+	before := w.screen.String()
+	w.press("d/srv:r\r")
+	if len(w.added) != 0 || w.screen.String() != before {
+		t.Fatalf("at the question to extend: added %q, and the screen got %q", w.added, strings.TrimPrefix(w.screen.String(), before))
+	}
+
+	// With no way to add a deck, d does nothing. After the end of a session
+	// it does nothing either.
+	none := live(t)
+	none.l.addDeck = nil
+	none.press("d/srv:r\r")
+	if strings.Contains(none.screen.String(), "Add deck") {
+		t.Fatal("the line shows with no way to add a deck")
+	}
+	over := live(t)
+	over.press("\x03")
+	over.press("d/srv:r\r")
+	if len(over.added) != 0 || strings.Contains(over.screen.String(), "Add deck") {
+		t.Fatal("a deck was typed after the end of the session")
+	}
 }
 
 func TestDesignAndGoTestsMatch(t *testing.T) {

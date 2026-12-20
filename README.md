@@ -207,6 +207,8 @@ Each session also gives its commands a temp folder of their own, named in `TMPDI
 
 With no deck at all the cli-tool does not start a session, and says so. A deck whose folder is not there is skipped, and the terminal names it.
 
+To add a deck while a session is live, press `d`, type the deck and press Enter. It holds from the next command on, for that session only. Ctrl+C drops the line. Only you can do this: the AI cannot ask for a deck.
+
 For another length than 30 minutes: `gangway --length 45m`.
 
 **4. Paste the line to the AI**

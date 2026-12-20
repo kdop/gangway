@@ -244,6 +244,32 @@ func TestUNITSTART11_ADeckThatHoldsAFileOfGangwayItself(t *testing.T) {
 	}
 }
 
+// UNIT-START-12. Requirement: DECK-12.
+func TestUNITSTART12_ADeckTypedInALiveSession(t *testing.T) {
+	root := t.TempDir()
+	around, _ := wall.Open(nil)
+	gangway := ownFiles{key: filepath.Join(root, "key")}
+	deck, warnings, err := addDeck(around, ownFiles{key: "/nowhere/key"}, root+":r")
+	if err != nil || deck != root+":r" || warnings != nil {
+		t.Fatalf("got %q, %q, %v, want the deck and no warning", deck, warnings, err)
+	}
+	// A deck that holds the key gets its warning.
+	deck, warnings, err = addDeck(around, gangway, root+"/:rw")
+	if err != nil || deck != root+":rw" || !reflect.DeepEqual(warnings, []string{warnKey}) {
+		t.Fatalf("got %q, %q, %v, want the deck and the warning for the key", deck, warnings, err)
+	}
+	// A deck that is written wrong, and one whose path is not there.
+	for _, text := range []string{root + ":w", root, "relative:r", "~/x:r"} {
+		if deck, _, err := addDeck(around, gangway, text); err == nil || deck != "" || !strings.Contains(err.Error(), text+" is not a deck") || !strings.Contains(err.Error(), wall.HowToWrite) {
+			t.Fatalf("%q gave %q, %v, want an error that names it and says how a deck is written", text, deck, err)
+		}
+	}
+	gone := filepath.Join(root, "gone")
+	if deck, _, err := addDeck(around, gangway, gone+":r"); err == nil || deck != "" || !strings.Contains(err.Error(), gone+":r") || !strings.Contains(err.Error(), "is not there") {
+		t.Fatalf("a deck that is not there gave %q, %v", deck, err)
+	}
+}
+
 func TestDesignAndGoTestsMatch(t *testing.T) {
 	designcheck.Match(t, "UNIT-START", "start_test.go")
 }
