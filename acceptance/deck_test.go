@@ -24,6 +24,7 @@ type deckWorld struct {
 	asked             int            // the prompts so far
 	settings          []string       // lines for the settings file of the cli-tool
 	prepare           func(w *world) // runs when the home folder is there, before the cli-tool starts
+	hostTmp           string         // the temp folder of the host. Empty: a new one
 }
 
 // deckFolders makes the three folders.
@@ -68,7 +69,7 @@ func (d *deckWorld) start(t *testing.T, decks ...string) *deckWorld {
 	}
 	listen := ln.Addr().String()
 	ln.Close()
-	w := &world{t: t, home: t.TempDir(), listen: listen, address: "http://" + listen, ctl: new(*exec.Cmd), ownTerminal: true}
+	w := &world{t: t, home: t.TempDir(), listen: listen, address: "http://" + listen, ctl: new(*exec.Cmd), ownTerminal: true, tmp: d.hostTmp}
 	// The tools of the base only, whatever the machine of the test adds.
 	w.cliEnv = []string{"PATH=/usr/bin:/bin"}
 	w.cliArgs = []string{"--local", w.address}
@@ -636,4 +637,77 @@ func TestDECK15_1_AHostWithNoLandlockIsNotSupported(t *testing.T) {
 	d := deckFolders(t)
 	// The test build of the cli-tool acts as on a kernel with no Landlock.
 	refusedStartIn(t, ln, []string{"GANGWAY_TEST_NO_LANDLOCK=1"}, []string{"--deck", d.log + ":r"}, nil, "this host is not supported", "its kernel has no Landlock")
+}
+
+// tempFolder asks a command for TMPDIR and gives it.
+func (d *deckWorld) tempFolder() string {
+	d.t.Helper()
+	return strings.TrimSpace(d.works("echo $TMPDIR"))
+}
+
+func TestDECK05_1_ATempFolderForTheCommands(t *testing.T) {
+	d := newDeckWorld(t, "log:r")
+	temp := d.tempFolder()
+	if !strings.HasPrefix(temp, d.tmp+"/gangway-") {
+		t.Fatalf("TMPDIR is %q, want a folder of the session under %s", temp, d.tmp)
+	}
+	if out := d.works("ls -A $TMPDIR && echo made > $TMPDIR/file"); out != "" {
+		t.Fatalf("the temp folder was not empty: %q", out)
+	}
+	if out := d.works("cat $TMPDIR/file"); out != "made\n" {
+		t.Fatalf("the file in the temp folder gave %q", out)
+	}
+	if b, _ := os.ReadFile(filepath.Join(temp, "file")); string(b) != "made\n" {
+		t.Fatalf("the file in %s holds %q", temp, b)
+	}
+}
+
+func TestDECK05_2_TheLogIsShutToACommand(t *testing.T) {
+	d := newDeckWorld(t, "log:r")
+	log := filepath.Join(filepath.Dir(d.tempFolder()), "session.txt")
+	if _, err := os.Stat(log); err != nil {
+		t.Fatalf("the log is not beside the temp folder: %v", err)
+	}
+	d.shows(log)
+	d.fails("cat "+log, "started")
+	d.fails("echo a-line-of-a-command >> " + log)
+	// The log names the command, as it names every request. It must not
+	// hold the line as a line of its own.
+	b, err := os.ReadFile(log)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, line := range strings.Split(string(b), "\n") {
+		if line == "a-line-of-a-command" {
+			t.Fatal("the log holds a line that a command wrote")
+		}
+	}
+}
+
+func TestDECK05_3_TheRestOfTheTempFolderIsShut(t *testing.T) {
+	d := newDeckWorld(t, "log:r")
+	d.fails("echo made > " + d.tmp + "/made")
+	d.fails("ls " + d.tmp)
+	if d.existsIn(d.tmp, "made") {
+		t.Fatal("a file was made in the temp folder of the host")
+	}
+}
+
+func TestDECK05_4_ANewTempFolderForEachSession(t *testing.T) {
+	d := newDeckWorld(t, "log:r")
+	first := d.tempFolder()
+	d.works("echo made > $TMPDIR/left")
+	d.cli.Process.Signal(os.Interrupt)
+	<-d.cliDone
+
+	again := deckFolders(t)
+	again.hostTmp = d.tmp
+	again.start(t, "log:r")
+	second := again.tempFolder()
+	if second == first || filepath.Dir(filepath.Dir(second)) != filepath.Dir(filepath.Dir(first)) {
+		t.Fatalf("the temp folders are %q and %q, want two folders under the same temp folder of the host", first, second)
+	}
+	if out := again.works("ls -A $TMPDIR"); out != "" {
+		t.Fatalf("the temp folder of the new session holds %q", out)
+	}
 }

@@ -53,6 +53,8 @@ func (w *world) logFiles() []string {
 		var n int
 		switch _, err := fmt.Sscanf(e.Name(), "session.%d.txt", &n); {
 		case e.Name() == "session.txt":
+		case e.Name() == "tmp" && e.IsDir():
+			// The temp folder of the commands of the session.
 		case err == nil && e.Name() == fmt.Sprintf("session.%d.txt", n):
 			old = append(old, n)
 		default:

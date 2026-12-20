@@ -100,6 +100,10 @@ func Open(decks []Deck) (*Wall, []Deck) {
 	return w, skipped
 }
 
+// Add opens one more deck, for every command that starts from now on. It
+// tells whether the path was there.
+func (w *Wall) Add(d Deck) bool { return w.open(d) }
+
 // open ties a deck to the file its path leads to now. A command that later
 // puts another file in that place does not move the deck.
 func (w *Wall) open(d Deck) bool {

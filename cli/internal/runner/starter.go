@@ -22,6 +22,9 @@ type OSStarter struct {
 	Exit func(exitCode int)
 	// Wall keeps each command inside the decks. Nil: there is no wall.
 	Wall *wall.Wall
+	// Temp is the temp folder of the commands, for TMPDIR. Empty: TMPDIR is
+	// left as it is.
+	Temp string
 }
 
 type osProcess struct{ pid int }
@@ -52,6 +55,9 @@ func (s *OSStarter) Start(shell, command string) (Process, error) {
 	}
 	cmd.Stdin = nil
 	cmd.Env = append(os.Environ(), "PAGER=cat", "TERM=dumb")
+	if s.Temp != "" {
+		cmd.Env = append(cmd.Env, "TMPDIR="+s.Temp)
+	}
 	cmd.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}
 	// One writer for both, so both go into one pipe and keep their order.
 	// It must be a pointer: exec compares the two to see that they are one.

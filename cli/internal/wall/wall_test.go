@@ -424,6 +424,27 @@ func TestUNITWALL11_NoWallNoCommand(t *testing.T) {
 	}
 }
 
+// UNIT-WALL-13. Requirement: DECK-05.
+func TestUNITWALL13_ADeckAddedToAWall(t *testing.T) {
+	h := newHost(t)
+	w := h.wall()
+	fails(t, w, "cat "+h.private+"/file", "the file of private")
+	if w.Add(Deck{Path: filepath.Join(h.private, "gone"), Write: true}) {
+		t.Fatal("a deck that is not there was added")
+	}
+	fails(t, w, "cat "+h.private+"/file", "the file of private")
+	if !w.Add(Deck{Path: h.private, Write: true}) {
+		t.Fatal("the deck was not added")
+	}
+	if out := works(t, w, "cat "+h.private+"/file"); out != "the file of private\n" {
+		t.Fatalf("the file of the added deck gave %q", out)
+	}
+	works(t, w, "echo new > "+h.private+"/made")
+	// The decks from before still hold as they were.
+	works(t, w, "cat "+h.log+"/file")
+	fails(t, w, "echo new > "+h.log+"/made")
+}
+
 // UNIT-WALL-12. Requirement: DECK-15.
 func TestUNITWALL12_OnlyTheTestBuildCanActAsAHostWithNoLandlock(t *testing.T) {
 	read := func(name string) string {
