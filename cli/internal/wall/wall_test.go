@@ -364,9 +364,14 @@ func TestUNITWALL08_ADeckIsTiedToWhatIsThereAtTheStart(t *testing.T) {
 func TestUNITWALL09_TheCommandGetsNoOpenFolder(t *testing.T) {
 	h := newHost(t)
 	w := h.wall()
-	// Input, output, error output, and the folder that ls itself reads.
-	if out := works(t, w, "ls /proc/self/fd"); out != "0\n1\n2\n3\n" {
-		t.Fatalf("the open files of a command are %q", out)
+	// The same as with no wall: what the test itself was started with, and
+	// the folder that ls reads.
+	plain := exec.Command("/bin/sh", "-c", "ls /proc/self/fd")
+	plain.Env = append(os.Environ(), "PATH=/usr/bin:/bin")
+	want, err := plain.CombinedOutput()
+	must(t, err)
+	if out := works(t, w, "ls /proc/self/fd"); out != string(want) {
+		t.Fatalf("the open files of a command are %q, and with no wall %q", out, want)
 	}
 }
 
