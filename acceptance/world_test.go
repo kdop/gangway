@@ -243,7 +243,9 @@ func (w *world) startCli(settings []string) {
 	w.t.Helper()
 	t := w.t
 	w.dir, w.screen, w.cliDone = t.TempDir(), &screen{}, make(chan struct{})
-	w.tmp = t.TempDir()
+	if w.tmp == "" {
+		w.tmp = t.TempDir()
+	}
 	// A new start is a new session: the caller token of the last one is of
 	// no use.
 	w.callerMu.Lock()

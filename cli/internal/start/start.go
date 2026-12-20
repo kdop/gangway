@@ -9,6 +9,7 @@ import (
 	"io"
 	"os"
 	"os/signal"
+	"path/filepath"
 	"slices"
 	"strings"
 	"syscall"
@@ -301,6 +302,18 @@ func Run(args []string, stdin, stdout *os.File, stderr io.Writer) int {
 	}
 	defer sessionLog.Close()
 
+	// The commands get a temp folder of their own, beside the log. The rest
+	// of the temp folder of the host stays shut, the log too.
+	temp := filepath.Join(filepath.Dir(sessionLog.File()), "tmp")
+	if err := os.Mkdir(temp, 0o700); err != nil {
+		conn.Close(messages.EndUser)
+		return fail(fmt.Errorf("cannot make the temp folder of the session: %w", err))
+	}
+	if !around.Add(wall.Deck{Path: temp, Write: true}) {
+		conn.Close(messages.EndUser)
+		return fail(fmt.Errorf("cannot open the temp folder of the session, %s, to its commands", temp))
+	}
+
 	restore, err := terminal.MakeRaw(in)
 	if err != nil {
 		conn.Close(messages.EndUser)
@@ -316,6 +329,7 @@ func Run(args []string, stdin, stdout *os.File, stderr io.Writer) int {
 		Clock:    clock{},
 		Starter: &runner.OSStarter{
 			Wall: around,
+			Temp: temp,
 			Out:  func(piece []byte) { ev.post(func() { l.Output(piece) }) },
 			Exit: func(code int) { ev.post(func() { l.Exited(code) }) },
 		},

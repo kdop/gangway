@@ -331,6 +331,37 @@ func TestUNITRUNNER36_ACommandBehindTheWall(t *testing.T) {
 	waitFor(t, "the background program is gone", func() bool { return !alive(pid) })
 }
 
+// UNIT-RUNNER-38. Requirement: DECK-05.
+func TestUNITRUNNER38_TheTempFolderOfTheCommands(t *testing.T) {
+	temp := t.TempDir()
+	r := &run{exited: make(chan int, 1)}
+	s := &OSStarter{
+		Out: func(piece []byte) {
+			r.mu.Lock()
+			r.out = append(r.out, piece...)
+			r.mu.Unlock()
+		},
+		Exit: func(code int) { r.exited <- code },
+		Temp: temp,
+	}
+	proc, err := s.Start("/bin/sh", "echo $TMPDIR")
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { proc.Kill() })
+	r.wait(t, 5*time.Second)
+	if got := r.output(); got != temp+"\n" {
+		t.Fatalf("TMPDIR is %q, want %q", got, temp+"\n")
+	}
+	// With no temp folder named, TMPDIR is the one of the cli-tool.
+	t.Setenv("TMPDIR", "/somewhere/else")
+	r = mustStart(t, "echo $TMPDIR")
+	r.wait(t, 5*time.Second)
+	if got := r.output(); got != "/somewhere/else\n" {
+		t.Fatalf("TMPDIR is %q, want the one of the surroundings", got)
+	}
+}
+
 // UNIT-RUNNER-37. Requirement: GATE-11.
 func TestUNITRUNNER37_AShellThatIsNotThereBehindTheWall(t *testing.T) {
 	r, err := startBehind(t, filepath.Join(t.TempDir(), "no-such-shell"), "echo hi")

@@ -348,6 +348,7 @@ An empty "Does" means the event is dropped. "Kill" means: ask the program to sto
 - **Through the shell.** It runs `COMMAND_SHELL` with `-c` and the command as one argument, as the user who started the cli-tool. (`GATE-08`, `GATE-11`)
 - **No keyboard.** The command's input is empty. (`GATE-17`)
 - **Plain surroundings.** `PAGER=cat` and `TERM=dumb` are added to what the cli-tool itself was started with. (`GATE-18`)
+- **A temp folder of its own.** `TMPDIR` names the temp folder of the session. (`DECK-05`)
 - **Both outputs, one stream.** Normal and error output go into the same pipe, so their order is kept.
 - **A group of its own.** The command starts in a new process group. A kill goes to the whole group, so every program the command started gets it. (`LIM-11`)
 - **Asking, then force.** "Ask to stop" is the signal `TERM`. "Kill by force" is the signal `KILL`. (`LIM-13`)
@@ -356,7 +357,7 @@ An empty "Does" means the event is dropped. "Kill" means: ask the program to sto
 
 ### Unit tests
 
-Tests 01 to 20 and 32 to 35 run the state machine with a fake starter, fake timers and a fake `terminal`, `connection` and `gate`. Tests 21 to 31, 36 and 37 run the real starter with real commands in a scratch folder.
+Tests 01 to 20 and 32 to 35 run the state machine with a fake starter, fake timers and a fake `terminal`, `connection` and `gate`. Tests 21 to 31 and 36 to 38 run the real starter with real commands in a scratch folder.
 
 | Test | Requirement | Start | Action | Expect |
 |---|---|---|---|---|
@@ -397,6 +398,7 @@ Tests 01 to 20 and 32 to 35 run the state machine with a fake starter, fake time
 | UNIT-RUNNER-35 | `LEN-08` | `Idle` | `time_up`. Then an approval, and its `timer` | Nothing was sent or killed. The command gets `still_running` at its time limit, as usual |
 | UNIT-RUNNER-36 | `DECK-01`, `DECK-02`, `GATE-18`, `LIM-11` | The real starter with a wall, one folder as a deck to write and one outside | A command that prints the file in each, makes a file in each, prints `PAGER` and `TERM`, and ends with `exit 7`. Then a command that starts a long program in the background, prints its number and waits: ask it to stop | Exit code 7. The output holds the file of the deck first, not the other file, and `cat` and `dumb` last. A file was made in the deck only. The shell ends, and the background program is gone |
 | UNIT-RUNNER-37 | `GATE-11` | The real starter with a wall, a shell that is not there | Start a command | An error. No exit is reported |
+| UNIT-RUNNER-38 | `DECK-05` | The real starter with a temp folder named. Then one with none, and `TMPDIR` set in the surroundings | A command that prints `TMPDIR` | The folder that was named. Then the one of the surroundings |
 
 ## `terminal`
 
@@ -895,6 +897,7 @@ The `log` writes down what happens in one session: each request, its answer, its
 
 - The place is the temp folder of the host: `TMPDIR` if it is set, else `/tmp`. One function gives the place, and nothing else in the code names it.
 - At the start of a session the `log` makes a new folder there, `gangway-` and a random number, with rights for the owner only. The log file in it is `session.txt`, with rights for the owner only. (`LOG-02`, `LOG-04`)
+- `start` puts one more folder in it, `tmp`: the temp folder of the commands of the session. The `log` does not touch it. (`DECK-05`)
 - The newest entries are in `session.txt`. A full file is kept as `session.1.txt`. The one that was `session.1.txt` becomes `session.2.txt`, and so on. (`LOG-05`)
 - The `log` deletes nothing when the session ends. (`LOG-02`)
 
@@ -1109,6 +1112,7 @@ A session, in order:
 7. Connect to the controller over that road, and tell it the session's length, cut to the maximum if there is one. On failure, say so and stop.
 8. Give the API address from `session_ok` to `session`. A bad one stops here, and no paste line is shown. (`KEY-10`)
 9. Open the log of the session. On failure, tell the controller that the session ends, say where the log could not be made, and stop. No paste line is shown. (`LOG-06`)
+   Then make the temp folder of the commands, `tmp`, in the folder of the log, with rights for the owner only, and add it to the wall as a deck to write. The log beside it is not in that deck, so no command can read or change it. On failure, tell the controller that the session ends, say so, and stop. (`DECK-05`)
 10. Set the terminal to raw mode.
 11. Run the loop until it is `Over`.
 12. Close the log. Nothing of it is deleted.
@@ -1177,6 +1181,7 @@ Go cannot run code of its own between the start of a new process and the load of
 | `parse`, with a text | Reads a deck | The deck, or an error that says how a deck is written |
 | `supported` | Asks the kernel which Landlock it has | Nothing, or an error that says why this host cannot keep the wall |
 | `open`, with the decks | Opens the base and each deck | The wall, and the decks whose path is not there |
+| `add`, with a deck | Opens one more deck, for every command that starts from then on | Whether the path was there |
 | `command`, with the shell and the command | Makes the command that is the cli-tool itself, with the open files handed over | A command, not yet started |
 | `behind`, with the words of the second copy | Puts up the wall and turns into the shell | Nothing when it worked. Else an exit code |
 
@@ -1209,6 +1214,7 @@ Tests 03 to 09 and 11 put up the real wall, with real commands in scratch folder
 | UNIT-WALL-10 | `DECK-15` | | Ask whether the host is supported, for a kernel that does not know Landlock, one that has it switched off, Landlock 1 and 2, Landlock 3 and newer, and an error of another kind | "No Landlock" for the first two, "too old" for 1 and 2, no error from 3 on, an error for the last |
 | UNIT-WALL-11 | `DECK-01` | The scratch host | Start the second copy with no words, with no command, with a mode that is not `r` or `rw`, and with more modes than open files | Exit code 126 and the reason each time. The command has not run |
 | UNIT-WALL-12 | `DECK-15` | The code of `wall` | Search it | The file that says whether the program acts as on a host with no Landlock says no, as fixed text with no package, and is in every build but the test build. The file that reads the surroundings is in the test build only |
+| UNIT-WALL-13 | `DECK-05` | The scratch host | Print the file of `private`. Add a deck for a folder that is not there. Add `private` as a deck to write. Print its file and make a file in it. Then print the file of `log` and make a file there | The file is not printed before the deck is added. The deck that is not there is not added. After the add the file is printed and a file is made. `log` is still open to read only |
 
 ## `secrets`
 

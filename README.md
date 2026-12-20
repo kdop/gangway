@@ -203,6 +203,8 @@ DECK = ~/app:rw
 
 When `--deck` is given, only the decks of the options count, and the ones of the file do not.
 
+Each session also gives its commands a temp folder of their own, named in `TMPDIR`. The rest of `/tmp` is shut unless a deck names it.
+
 With no deck at all the cli-tool does not start a session, and says so. A deck whose folder is not there is skipped, and the terminal names it.
 
 For another length than 30 minutes: `gangway --length 45m`.

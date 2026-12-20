@@ -157,11 +157,12 @@ Version 0.4. A deck is a folder, or one file, that the user opens to commands. A
 - The wall goes around each command and all it starts, not around the cli-tool. A program a command leaves in the background stays behind it.
 - A deck is tied to the folder that is there when the session starts. A command cannot move a deck by putting a link in its place.
 - A link or a `..` in a path does not lead out: the kernel guards the real file.
+- Each session gives its commands a temp folder of their own, `tmp` in the folder of its log, and names it in `TMPDIR`. Many tools need one. The rest of the temp folder of the host stays shut, and so does the log, which sits beside `tmp` and not in it.
 - Behind the wall a command can gain no rights, so `sudo` does nothing there.
 - A host whose kernel has no Landlock, or one older than kernel 6.2, is not supported.
 - With no deck there is no session: the cli-tool says so and stops. A deck whose path is not there is skipped, and the screen names it. When no deck is left, there is no session either.
 
-Still to come in version 0.4: a temp folder for each session, a warning for a deck that holds Gangway's own files, adding a deck in a live session, and telling the AI the decks.
+Still to come in version 0.4: a warning for a deck that holds Gangway's own files, adding a deck in a live session, and telling the AI the decks.
 
 What the wall does not hold:
 
