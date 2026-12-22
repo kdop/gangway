@@ -18,7 +18,7 @@ the design or on security.
 
 | File | Purpose |
 |---|---|
-| `README.md` | The front page: what Gangway is, the quick start, the install, decks and the known limits |
+| `README.md` | Overview, quick start, installation, decks, known limitations |
 | `DEVELOPMENT.md` | For work on the code: the folders, the one-machine trial, the build, how to make a release, the tests, and the list of design files |
 | `SECURITY.md` | The risks, the known holes, and how to report a hole |
 | `LICENSE` | The MIT license |
