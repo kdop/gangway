@@ -23,7 +23,7 @@ The design is written down in three levels, each with its tests: the requirement
 No Tailscale is needed for this. Use two terminals.
 
 ```
-cd controller && go run . -local
+cd controller && go run . --local
 cd cli && go run ./cmd/gangway --local --deck /var/log:r
 ```
 

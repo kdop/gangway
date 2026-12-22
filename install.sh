@@ -256,7 +256,7 @@ main() {
 			say "Next, with Tailscale: gangway-controller, and gangway"
 		fi
 		say "Or try both on this machine with no Tailscale, in two terminals:"
-		say "  gangway-controller -local"
+		say "  gangway-controller --local"
 		say "  gangway --local --deck <folder>:<mode>"
 		deck_help
 		;;

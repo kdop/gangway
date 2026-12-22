@@ -1557,7 +1557,7 @@ Start: a relay whose messages to the host are gathered in a list.
 - **No web page.** A connection that a browser opens from another site is refused.
 - **Shutting down tells the hosts.** Each host gets `session_end` with `controller_stopped`.
 
-- **`session_ok` holds the API address.** It is the controller's `-public-address`, or the address the API listens on when that is not set. The host puts it in its paste line. (`KEY-10`)
+- **`session_ok` holds the API address.** It is the controller's `--public-address`, or the address the API listens on when that is not set. The host puts it in its paste line. (`KEY-10`)
 
 There is no host token yet. Any program that can reach the door can start a session. In the one-machine mode the door is on this machine only (`CTL-01`).
 
@@ -1636,7 +1636,7 @@ Start: the API over a store with one live session of key K. The test plays the h
 
 ### Rules the code must keep
 
-- **Localhost with no setting.** With no `-listen` option the controller listens on `127.0.0.1:8642`. (`CTL-01`)
+- **Localhost with no setting.** With no `--listen` option the controller listens on `127.0.0.1:8642`. (`CTL-01`)
 - **This machine only, for now.** No login is built, so `start` refuses every address that another machine could reach: only `127.0.0.1`, `::1`, any other loopback address and `localhost` pass. An address with no host, such as `:8642`, means every address and is refused. It prints the reason and does not start. (`CTL-02`)
 - **One listener, two doors.** The API and the door for the cli-tools share the address. The path `/host/v1` goes to `hostdoor`, everything else to `api`.
 
@@ -1647,11 +1647,11 @@ Start: the API over a store with one live session of key K. The test plays the h
 | UNIT-CTLSTART-01 | `CTL-01` | | Check the address used with no setting | It passes, and it is a loopback address |
 | UNIT-CTLSTART-02 | `CTL-01` | | Check `127.0.0.1:1`, `127.9.9.9:1`, `[::1]:1`, `localhost:1` | Each passes |
 | UNIT-CTLSTART-03 | `CTL-02` | | Check `:8642`, `0.0.0.0:8642`, `[::]:8642`, `192.168.1.5:8642`, `100.64.0.1:8642`, `8.8.8.8:80`, `example.com:80`, `8642`, the empty address | Each is refused |
-| UNIT-CTLSTART-04 | `CTL-02` | | Run the program with `-listen 0.0.0.0:0` | It prints the reason, gives an exit code that is not 0, and listens on nothing |
+| UNIT-CTLSTART-04 | `CTL-02` | | Run the program with `--listen 0.0.0.0:0` | It prints the reason, gives an exit code that is not 0, and listens on nothing |
 | UNIT-CTLSTART-05 | `CTL-01` | The handler of the whole controller | A call to `/v1/session` with no key. A websocket to `/host/v1`. A websocket to other paths, such as `/` and `/host/v1/more` | 401 from the API. The websocket is taken by the door at `/host/v1` and at no other path |
-| UNIT-CTLSTART-06 | `CTL-10` | | Run the program with `-local` | The start text says that the one-machine mode is on, and that any program on this machine can start a session |
-| UNIT-CTLSTART-07 | `KEY-10` | The program runs with `-local`. Again with `-public-address` set | A host sends `session_start` | `session_ok` holds the address the API listens on. Again: it holds the address that was set |
-| UNIT-CTLSTART-08 | `KEY-10` | | Run the program with `-public-address` set to, one by one: a name with no `http`, an address with a space, one that starts with `ftp`, one with a cursor code, `http://` alone | It stops each time, names the option, and listens on nothing |
+| UNIT-CTLSTART-06 | `CTL-10` | | Run the program with `--local` | The start text says that the one-machine mode is on, and that any program on this machine can start a session |
+| UNIT-CTLSTART-07 | `KEY-10` | The program runs with `--local`. Again with `--public-address` set | A host sends `session_start` | `session_ok` holds the address the API listens on. Again: it holds the address that was set |
+| UNIT-CTLSTART-08 | `KEY-10` | | Run the program with `--public-address` set to, one by one: a name with no `http`, an address with a space, one that starts with `ftp`, one with a cursor code, `http://` alone | It stops each time, names the option, and listens on nothing |
 | UNIT-CTLSTART-09 | `CTL-10` | The two handlers of the Tailscale form | A websocket to `/host/v1` on the API's handler. A call to `/v1/session` on the hosts' handler | Both get "not found" |
 | UNIT-CTLSTART-10 | `CTL-12` | No auth key file | Run the program with no option | It says to run `login`, gives an exit code that is not 0, and listens on nothing, not even for the API |
 | UNIT-CTLSTART-11 | `CTL-10`, `KEY-10` | A stand-in for Tailscale's servers, a key stored | Run the program with no option. A second device on the stand-in network opens `/host/v1` at `gangway-controller` and sends `session_start`. The same is tried on the API's listener | Over Tailscale, `session_ok` comes back with the API address. On the API's listener: "not found" |
@@ -1665,8 +1665,8 @@ Start: the API over a store with one live session of key K. The test plays the h
 
 | Form | When | The door |
 |---|---|---|
-| Tailscale | Always, unless the controller was started with `-local` | A listener on the Tailscale network only, at the hosts' port, under the name `gangway-controller` |
-| One machine | Started with `-local` | The hosts' path on the same localhost address as the API |
+| Tailscale | Always, unless the controller was started with `--local` | A listener on the Tailscale network only, at the hosts' port, under the name `gangway-controller` |
+| One machine | Started with `--local` | The hosts' path on the same localhost address as the API |
 
 ### The Tailscale form
 

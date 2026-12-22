@@ -9,7 +9,7 @@ The API has five calls. None of them can approve a command: that is done on the 
 A running session. On one machine, with no Tailscale, use two terminals:
 
 ```
-gangway-controller -local
+gangway-controller --local
 gangway --local --deck /var/log:r
 ```
 
