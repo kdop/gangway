@@ -67,24 +67,6 @@ The AI gets the same output. On `n` it gets "refused", and nothing runs.
 
 ## How it works
 
-```mermaid
-flowchart LR
-  ai["AI tool with the skill"]
-  api["Controller"]
-
-  subgraph host["Host: Linux, plain user"]
-    cli["cli-tool"]
-    gate{"You: y or n"}
-    cmd["The command runs"]
-  end
-
-  ai -- "asks, with the session key" --> api
-  cli -- "dials out over Tailscale" --> api
-  api -. "passes the request on" .-> cli
-  cli --> gate
-  gate -- "y" --> cmd
-```
-
 Three parts:
 
 - **The cli-tool** runs on the host. It shows each request, asks you, and runs what you approve. One file, no install.
