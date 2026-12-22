@@ -133,7 +133,7 @@ To get a newer skill later: `/plugin marketplace update gangway`.
 
 - [`docs/install.md`](docs/install.md): a set version, the build from the source, update, uninstall, the session length, the log, a controller on another machine
 - [`docs/api.md`](docs/api.md): the API by hand, with `curl`
-- [`SECURITY.md`](SECURITY.md): what keeps it safe, the known holes, how to report one
+- [`SECURITY.md`](SECURITY.md): the risks, the known holes, how to report one
 - [`DEVELOPMENT.md`](DEVELOPMENT.md): the tests and the work on the code
 - [`docs/blueprint.md`](docs/blueprint.md): the design
 

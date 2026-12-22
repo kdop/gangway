@@ -20,7 +20,7 @@ the design or on security.
 |---|---|
 | `README.md` | The front page: what Gangway is, what it looks like, how it works, the short way to install and start it, and the known limits |
 | `DEVELOPMENT.md` | For work on the code: the folders, the one-machine trial, the build, how to make a release, the tests, and the list of design files |
-| `SECURITY.md` | What keeps it safe, known holes, and how to report a hole |
+| `SECURITY.md` | The risks, the known holes, and how to report a hole |
 | `LICENSE` | The MIT license |
 | `install.sh` | Puts the cli-tool, the controller or both into `~/.local/bin` |
 | `build.sh` | Builds both programs into `build/` |
