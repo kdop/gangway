@@ -24,24 +24,32 @@ An AI tool like Claude Code asks to run a command on a remote machine. Someone a
 
 Commands are sandboxed to the folders you allow. Sessions expire after 30 minutes. The host opens no ports: it connects out over Tailscale. Each program is a single binary that needs no root. Linux only, kernel 6.2 or newer.
 
-## Quick start
+## Setup
 
-One machine, no Tailscale.
-
-```
-curl --proto '=https' --tlsv1.2 -fsSL https://raw.githubusercontent.com/kdop/gangway/main/install.sh | sh -s -- all
-
-gangway-controller -local            # terminal 1
-gangway --local --deck /var/log:r    # terminal 2
-```
-
-The session prints a line like `/gangway:board http://127.0.0.1:8642 gw_4f9c…`. Paste it into Claude Code, which needs the skill installed once:
+Install the skill to Claude Code:
 
 ```
 /plugin install gangway --marketplace kdop/gangway
 ```
 
-## Installation
+## Network
+
+### Run controller and CLI on the same machine
+
+```
+curl --proto '=https' --tlsv1.2 -fsSL https://raw.githubusercontent.com/kdop/gangway/main/install.sh | sh -s -- all
+
+gangway-controller --local           # terminal 1
+gangway --local --deck /var/log:r    # terminal 2
+```
+
+The session prints a line like `/gangway:board http://127.0.0.1:8642 gw_4f9c…`. Paste it into Claude Code.
+
+### Run controller and CLI on the same network
+
+TODO: not supported yet. The controller has no login, so it listens on localhost only.
+
+### Run over a Tailscale network
 
 Create two auth keys in the Tailscale admin console. Controller key: reusable, not ephemeral. Host key: reusable, ephemeral, tagged so your ACLs let it reach only the controller.
 
@@ -61,11 +69,11 @@ gangway login
 gangway --deck /var/log:r --deck ~/app:rw
 ```
 
-The API listens on `127.0.0.1:8642` only. For an AI on another machine, use an SSH tunnel, or a reverse proxy with `-public-address https://controller.example`.
+The controller API listens on `127.0.0.1:8642` only. Run the controller where the AI tool runs, or reach it through an SSH tunnel or a reverse proxy with `--public-address https://controller.example`.
 
-To update, run the install command again. To install a specific version: `sh install.sh v0.1.0`. To build from source: `./build.sh`.
+To update, run the install command again. Specific version: `sh install.sh v0.1.0`. From source: `./build.sh`.
 
-## Decks
+## Limit folder access with decks
 
 A deck is a folder that commands may access: `:r` to read and execute, `:rw` to also write. Every session needs at least one. Everything else is blocked, including your home folder, `/etc` and `/tmp`.
 
