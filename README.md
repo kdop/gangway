@@ -26,7 +26,7 @@ Commands are sandboxed to the folders you allow. Sessions expire after 30 minute
 
 ## Setup
 
-To install the skill to Claude Code:
+Install the skill to Claude Code:
 
 ```
 /plugin install gangway --marketplace kdop/gangway
@@ -35,8 +35,6 @@ To install the skill to Claude Code:
 ## Network
 
 ### Run controller and CLI on the same machine
-
-No Tailscale needed.
 
 ```
 curl --proto '=https' --tlsv1.2 -fsSL https://raw.githubusercontent.com/kdop/gangway/main/install.sh | sh -s -- all
@@ -49,11 +47,11 @@ The session prints a line like `/gangway:board http://127.0.0.1:8642 gw_4f9c…`
 
 ### Run controller and CLI on the same network
 
-TODO: not supported yet.
+TODO: not supported yet. The controller has no login, so it listens on localhost only.
 
 ### Run over a Tailscale network
 
-Particularly useful to connect VMs, remote hosts and the like. Create two auth keys in the Tailscale admin console. Controller key: reusable, not ephemeral. Host key: reusable, ephemeral, tagged so your ACLs let it reach only the controller.
+Create two auth keys in the Tailscale admin console. Controller key: reusable, not ephemeral. Host key: reusable, ephemeral, tagged so your ACLs let it reach only the controller.
 
 On the controller machine:
 
