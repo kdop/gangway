@@ -26,14 +26,6 @@ Commands are sandboxed to the folders you allow. Sessions expire after 30 minute
 
 ## Setup
 
-Install with one command. Add `controller` for the controller only, or `all` for both programs:
-
-```
-curl --proto '=https' --tlsv1.2 -fsSL https://raw.githubusercontent.com/kdop/gangway/main/install.sh | sh
-```
-
-To update, run it again. Specific version: `sh install.sh v0.1.0`. From source: `./build.sh`.
-
 Claude Code needs the skill, once:
 
 ```
@@ -45,6 +37,8 @@ Claude Code needs the skill, once:
 Everything on one machine. No Tailscale.
 
 ```
+curl --proto '=https' --tlsv1.2 -fsSL https://raw.githubusercontent.com/kdop/gangway/main/install.sh | sh -s -- all
+
 gangway-controller --local           # terminal 1
 gangway --local --deck /var/log:r    # terminal 2
 ```
@@ -55,19 +49,25 @@ The session prints a line like `/gangway:board http://127.0.0.1:8642 gw_4f9c…`
 
 Remote hosts. Create two auth keys in the Tailscale admin console. Controller key: reusable, not ephemeral. Host key: reusable, ephemeral, tagged so your ACLs let it reach only the controller.
 
+On the controller machine:
+
 ```
-# controller machine
+curl --proto '=https' --tlsv1.2 -fsSL https://raw.githubusercontent.com/kdop/gangway/main/install.sh | sh -s -- controller
 gangway-controller login
 gangway-controller
+```
 
-# each host
+On each host:
+
+```
+curl --proto '=https' --tlsv1.2 -fsSL https://raw.githubusercontent.com/kdop/gangway/main/install.sh | sh
 gangway login
 gangway --deck /var/log:r --deck ~/app:rw
 ```
 
-### AI on another machine
+The controller API listens on `127.0.0.1:8642` only. Run the controller where the AI tool runs, or reach it through an SSH tunnel or a reverse proxy with `--public-address https://controller.example`.
 
-The API listens on `127.0.0.1:8642` only. Use an SSH tunnel, or a reverse proxy with `--public-address https://controller.example`.
+To update, run the install command again. Specific version: `sh install.sh v0.1.0`. From source: `./build.sh`.
 
 ## Decks
 
