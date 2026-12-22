@@ -26,15 +26,17 @@ Commands are sandboxed to the folders you allow. Sessions expire after 30 minute
 
 ## Setup
 
-Claude Code needs the skill, once:
+To install the skill to Claude Code:
 
 ```
 /plugin install gangway --marketplace kdop/gangway
 ```
 
-### Local
+## Network
 
-Everything on one machine. No Tailscale.
+### Run controller and CLI on the same machine
+
+No Tailscale needed.
 
 ```
 curl --proto '=https' --tlsv1.2 -fsSL https://raw.githubusercontent.com/kdop/gangway/main/install.sh | sh -s -- all
@@ -45,9 +47,13 @@ gangway --local --deck /var/log:r    # terminal 2
 
 The session prints a line like `/gangway:board http://127.0.0.1:8642 gw_4f9c…`. Paste it into Claude Code.
 
-### Tailscale
+### Run controller and CLI on the same network
 
-Remote hosts. Create two auth keys in the Tailscale admin console. Controller key: reusable, not ephemeral. Host key: reusable, ephemeral, tagged so your ACLs let it reach only the controller.
+TODO: not supported yet.
+
+### Run over a Tailscale network
+
+Particularly useful to connect VMs, remote hosts and the like. Create two auth keys in the Tailscale admin console. Controller key: reusable, not ephemeral. Host key: reusable, ephemeral, tagged so your ACLs let it reach only the controller.
 
 On the controller machine:
 
@@ -69,7 +75,7 @@ The controller API listens on `127.0.0.1:8642` only. Run the controller where th
 
 To update, run the install command again. Specific version: `sh install.sh v0.1.0`. From source: `./build.sh`.
 
-## Decks
+## Limit folder access with decks
 
 A deck is a folder that commands may access: `:r` to read and execute, `:rw` to also write. Every session needs at least one. Everything else is blocked, including your home folder, `/etc` and `/tmp`.
 
