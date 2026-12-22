@@ -10,8 +10,8 @@ Rule for every version: the gate exists before the first command runs. No versio
 |---|---|---|
 | 0.1 | Released | The first version: one host, one user, each command approved by hand |
 | 0.2 | Released | The install script also installs the controller. The skill is a Claude Code plugin |
-| 0.3 | Built | The install says which version it installed, and names `login` only when no auth key is stored. A command cannot attach to the running cli-tool as a debugger, nor write into its memory |
-| 0.4 | Built | Decks: a command reaches only the folders the user opens to it. The kernel keeps the wall, with Landlock |
+| 0.3 | Released | The install says which version it installed, and names `login` only when no auth key is stored. A command cannot attach to the running cli-tool as a debugger, nor write into its memory |
+| 0.4 | Released | Decks: a command reaches only the folders the user opens to it. The kernel keeps the wall, with Landlock |
 
 A state is one of three. "Planned": its requirements are written and not all are built. "Built": every requirement of it has its tests, and it is on `main`. "Released": it has a tag and its files are on the releases page.
 
