@@ -18,9 +18,9 @@ the design or on security.
 
 | File | Purpose |
 |---|---|
-| `README.md` | The front page: what Gangway is, what it looks like, how it works, how to install it, how to start and the known limits |
+| `README.md` | Overview, quick start, installation, decks, known limitations |
 | `DEVELOPMENT.md` | For work on the code: the folders, the one-machine trial, the build, how to make a release, the tests, and the list of design files |
-| `SECURITY.md` | What keeps it safe, known holes, and how to report a hole |
+| `SECURITY.md` | Known holes, security disclaimer, how to report a hole |
 | `LICENSE` | The MIT license |
 | `install.sh` | Puts the cli-tool, the controller or both into `~/.local/bin` |
 | `build.sh` | Builds both programs into `build/` |
