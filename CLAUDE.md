@@ -18,7 +18,7 @@ the design or on security.
 
 | File | Purpose |
 |---|---|
-| `README.md` | The front page: what Gangway is, what it looks like, how it works, the short way to install and start it, and the known limits |
+| `README.md` | The front page: what Gangway is, the quick start, the install, decks and the known limits |
 | `DEVELOPMENT.md` | For work on the code: the folders, the one-machine trial, the build, how to make a release, the tests, and the list of design files |
 | `SECURITY.md` | The risks, the known holes, and how to report a hole |
 | `LICENSE` | The MIT license |
@@ -32,7 +32,6 @@ the design or on security.
 | `docs/requirements.md` | The hard requirements, each with its acceptance tests. The IDs are carried by the Go tests |
 | `docs/architecture.md` | How the parts are built to meet the requirements: the API, the messages, the pieces |
 | `docs/api.md` | How a person calls the API by hand with `curl`: each call, each answer, each error |
-| `docs/install.md` | For a person who installs and runs it: the detail the README leaves out. Decks, the session, a controller on another machine, a set version, the build, update, uninstall |
 | `docs/design.md` | The inside of each piece that has states, with its unit tests. A piece is added just before it is built |
 | `docs/diagrams.md` | The design as Mermaid diagrams: parts, session, gate, failures, trust, pairing |
 | `docs/ux.md` | How the tool looks and feels: prompts, messages, small touches |
