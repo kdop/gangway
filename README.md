@@ -2,7 +2,7 @@
 
 ![Test coverage of cli, controller and shared](https://kdop.github.io/gangway/coverage.svg)
 
-Temporary remote access for AI agents, with human approval for every command.
+Temporary remote access for AI, with just-in-time approval of commands.
 
 An AI tool like Claude Code asks to run a command on a remote machine. Someone at that machine sees the exact command and presses `y` or `n`. Nothing runs without a yes.
 
