@@ -81,7 +81,7 @@ func (c *Controller) HostHandler() http.Handler {
 const Usage = `How to start gangway-controller:
   gangway-controller [options]         start, with the hosts' door on Tailscale
   gangway-controller login             store the Tailscale auth key of the controller, once
-  gangway-controller -local [options]  start with the hosts' door on this machine, with no Tailscale`
+  gangway-controller --local [options] start with the hosts' door on this machine, with no Tailscale`
 
 // Run is the whole program. It gives the exit code.
 func Run(args []string, stderr io.Writer) int {
@@ -103,7 +103,16 @@ func run(ctx context.Context, args []string, stderr io.Writer) int {
 	}
 	flags := flag.NewFlagSet("gangway-controller", flag.ContinueOnError)
 	flags.SetOutput(stderr)
-	flags.Usage = func() { fmt.Fprintln(stderr, Usage); flags.PrintDefaults() }
+	flags.Usage = func() {
+		fmt.Fprintln(stderr, Usage)
+		flags.VisitAll(func(f *flag.Flag) {
+			usage := f.Usage
+			if f.DefValue != "" && f.DefValue != "false" {
+				usage += " (default " + f.DefValue + ")"
+			}
+			fmt.Fprintf(stderr, "  --%s\n    \t%s\n", f.Name, usage)
+		})
+	}
 	listen := flags.String("listen", messages.DefaultListen, "the address the API listens on")
 	local := flags.Bool("local", false, "the one-machine mode: take hosts on localhost, with no Tailscale")
 	public := flags.String("public-address", "", "the API address given to the AI. Empty: the address the API listens on")
@@ -119,7 +128,7 @@ func run(ctx context.Context, args []string, stderr io.Writer) int {
 		return fail(2, err)
 	}
 	if *public != "" && !messages.PlainWebAddress(*public) {
-		return fail(2, errors.New("-public-address must be a plain web address, such as https://gangway.example.com"))
+		return fail(2, errors.New("--public-address must be a plain web address, such as https://gangway.example.com"))
 	}
 
 	c := New()
