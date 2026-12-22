@@ -54,6 +54,9 @@ Lines of the cli-tool are set in by two spaces. Lines that come from a request o
   session   30 min, then you are asked to extend
   network   connected over Tailscale
   log       /tmp/gangway-2780822553/session.txt
+  decks     /var/log:r
+            /srv/app:rw
+            a command reaches these and nothing else
 
   Paste this line to the AI:
 
@@ -62,7 +65,7 @@ Lines of the cli-tool are set in by two spaces. Lines that come from a request o
 
 In the one-machine mode the line under the banner is `Connecting to` and the address, and the network row is `connected, on this machine only`.
 
-With decks, a row under the log names them, one on a line. A deck whose path is not there comes last:
+The decks row names each deck, one on a line. A deck whose path is not there comes last:
 
 ```
   decks     /var/log:r

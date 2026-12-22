@@ -17,6 +17,7 @@ The AI asks. A person at the host says yes or no. Only then does the command run
 - Default is no. Nothing runs without a yes.
 - Nothing is hidden. The cli-tool's terminal shows everything the AI does on the host: each request, the answer given, the output as it is sent back, and how the command ended. This holds also for requests that need no prompt, such as a command under an allow rule.
 - Access is short. A session ends on Ctrl+C or when its time is up.
+- Reach is narrow. A command reaches only the folders the user opens to it, the decks.
 - Hosts are Linux only for now.
 
 ## Parts
@@ -73,12 +74,12 @@ One session has one host, one session key and one open connection to the control
 
 A quiet session is not ended for being quiet. It lives until its time is up, whether the AI asks for much or for nothing.
 
-1. The user starts the cli-tool on the host. It joins the Tailscale network by itself and connects to the controller. It shows the controller the host token it got at pairing, so the controller knows which user this host belongs to.
+1. The user starts the cli-tool on the host and names the decks: the folders a command may reach. See "Decks". It joins the Tailscale network by itself and connects to the controller. It shows the controller the host token it got at pairing, so the controller knows which user this host belongs to.
 2. The cli-tool makes a session key: a long random secret that works for this session only. It then prints one line of text with the skill's name, the controller's address and that key. The exact form is in `ux.md`. That line is all the AI needs to send requests to this host.
 3. The user pastes the line to the AI. The skill knows what to do with it. Nothing is pasted to the controller: the cli-tool has already sent it the key over their connection.
 4. The AI asks to run a command. The controller passes the request to the cli-tool.
 5. The cli-tool shows the request in its terminal. The user presses `y` (yes) or `n` (no).
-6. On yes, the cli-tool runs it as the plain user and sends back the result. On no, the AI is told it was refused.
+6. On yes, the cli-tool runs it as the plain user, behind the wall of the decks, and sends back the result. On no, the AI is told it was refused.
 7. The session ends on Ctrl+C, or when its time is up and the user does not extend it. The key is dead after that, and the host drops off the Tailscale network.
 
 Every session is new. A session that has ended is never resumed, and nothing of it is kept on disk. A lost connection is a different matter: the cli-tool, still running, connects again by itself within a short time and the session carries on.
@@ -99,7 +100,7 @@ Every session is new. A session that has ended is never resumed, and nothing of 
 - It joins with a Tailscale auth key, not a browser login. The key is made in the Tailscale admin page.
 - The user runs `login` once after install and pastes the key. After that, starting a session asks for nothing. The key lasts 90 days at most, then `login` is run again.
 - The key is kept in a file of its own in `~/.config/gangway/`, which only its owner can read.
-- The cli-tool does not guard that file from a command. An approved command could print it, so the user must refuse such a command. The tag on the key limits what a stolen key can reach to the controller.
+- The cli-tool does not guard that file from a command. When a deck holds it, an approved command could print it, so the user keeps it out of the decks or must refuse such a command. The tag on the key limits what a stolen key can reach to the controller.
 - The key is ephemeral: Tailscale removes the host from the network after it goes offline.
 - Each start joins as a new device, kept in memory only. The key must be the reusable kind.
 - The controller joins the same way, from inside the program, with its own key and its own `login`. Its device is kept, so its name stays. The hosts dial that name, `gangway-controller`.
@@ -195,10 +196,10 @@ Settings on the host come in three layers. Each layer can only narrow the one ab
 | Layer | Where | Who can change it | Holds |
 |---|---|---|---|
 | Admin | `/etc/gangway/` | Root only, with sudo | The outer bounds: the maximum session length |
-| User | `~/.config/gangway/` | The user | The user's own defaults: the controller's Tailscale name, session length, time and size limits |
+| User | `~/.config/gangway/` | The user | The user's own defaults: the controller's Tailscale name, session length, time and size limits, the decks |
 | Session | Start options | The user, at each start | The choices for this one session, such as the decks and the length |
 
-- The admin layer exists because an approved command runs as the plain user, and the plain user can rewrite `~/.config/gangway/`. A bound kept only there could be changed by one careless `y`. A file owned by root cannot.
+- The admin layer exists because an approved command runs as the plain user, and the plain user can rewrite `~/.config/gangway/` when a deck holds it. A bound kept only there could be changed by one careless `y`. A file owned by root cannot.
 - The cli-tool only reads `/etc/gangway/`. It never runs as root.
 - With no admin file, there are no admin bounds, and the user layer is the top.
 - When the user asks for more than an admin bound allows, the cli-tool starts with the bound and says so. It does not refuse to start.
@@ -212,10 +213,11 @@ On the host:
 | What | Where |
 |---|---|
 | Admin bounds: maximum session length | `/etc/gangway/`, owned by root |
-| Settings: the controller's Tailscale name, session length, time and size limits | `~/.config/gangway/` |
+| Settings: the controller's Tailscale name, session length, time and size limits, the decks | `~/.config/gangway/` |
 | Tailscale auth key from `login` | Same folder, own file, readable by its owner only |
 | Host token from pairing | Same folder, own file, readable by its owner only |
 | Log of requests, answers and output, one for each session. A new file is started at a set size, and only the last few are kept | A new folder with a random name under the temp folder, `/tmp` |
+| The temp folder of the commands of a session | `tmp`, in the folder of the log of that session |
 | Saved allow rules (no version yet) | `~/.config/gangway/` |
 
 On the controller:
@@ -270,7 +272,7 @@ This is remote command running by design. The aim is a door that is narrow, in p
 | Controller taken over | It can only ask. The gate on the host still decides |
 | AI asks for something harmful | The user sees the exact command before it runs and says no |
 | The user approves without reading | Not solved by code. Short sessions and a log limit the harm |
-| Tool runs with too much power | Runs as a plain user. Refuses to start as root |
+| Tool runs with too much power | Runs as a plain user. Refuses to start as root. A command reaches the decks and a small base, and nothing else |
 | An approved command reaches into the running cli-tool and answers the prompts from inside | The cli-tool closes itself at start: the kernel then refuses a program of the same user that attaches to it as a debugger or writes into its memory. Only the cli-tool is closed: the shell, the terminal program and every other program of the user are as open as before. Not held back: a program that already runs on the host when the cli-tool starts, which can attach before the cli-tool is closed. A command can still end or freeze the cli-tool with a signal, which runs nothing |
 | Host stays on the network | It joins as an ephemeral, tagged machine. It can reach only the controller and is removed after it goes offline |
 | Controller on a public address | The dashboard needs a social login, and only listed accounts get in. The API needs a session key |
