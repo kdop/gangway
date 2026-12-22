@@ -277,8 +277,8 @@
           <div class="get"><code>curl --proto '=https' --tlsv1.2 -fsSL https://raw.githubusercontent.com/kdop/gangway/main/install.sh | sh</code><button type="button">Copy</button></div>
           <span class="note">Paste the hosts' key, once</span>
           <div class="get"><code>gangway login</code><button type="button">Copy</button></div>
-          <span class="note">Start a session. It prints one line for the AI</span>
-          <div class="get"><code>gangway</code><button type="button">Copy</button></div></li>
+          <span class="note">Start a session. Each deck is a folder a command may reach: <code>:r</code> to read, <code>:rw</code> to write too. It prints one line for the AI</span>
+          <div class="get"><code>gangway --deck /var/log:r --deck ~/app:rw</code><button type="button">Copy</button></div></li>
         <li><b>Add <a href="https://github.com/kdop/gangway/blob/main/skill/gangway/SKILL.md">skill</a> to Claude Code</b>
           <span class="note">Run this once</span>
           <div class="get"><code>/plugin install gangway --marketplace kdop/gangway</code><button type="button">Copy</button></div></li>
@@ -453,11 +453,12 @@
     });
   });
 
-  add('$ gangway', 'dim');
+  add('$ gangway --deck /var/log:rw', 'dim');
   add('');
   add('  host      build-box');
   add('  session   30 min, then you are asked to extend');
   add('  network   connected over Tailscale');
+  add('  decks     /var/log:rw');
   wait(700).then(ask);
 })();
 </script>

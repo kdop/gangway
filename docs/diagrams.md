@@ -22,7 +22,7 @@ flowchart LR
   subgraph host["Host: Linux, plain user"]
     cli["cli-tool"]
     gate{"Gate: y or n"}
-    cmd["Approved command"]
+    cmd["Approved command, behind the wall of the decks"]
   end
 
   ai -- "request with session key" --> api
@@ -30,6 +30,7 @@ flowchart LR
   api -. "request, down the open connection" .-> cli
   cli --> gate
   gate -- "y" --> cmd
+  me -- "starts it, with the decks" --> cli
   me -- "y or n in the terminal" --> gate
   me -- "signs in from a browser or phone, watches, ends a session" --> dash
 ```
@@ -45,7 +46,7 @@ sequenceDiagram
   participant S as Controller
   participant A as AI tool
 
-  K->>C: start
+  K->>C: start, with the decks
   C->>S: join Tailscale and connect
   C->>S: host token from pairing
   S->>S: find the user this host belongs to
@@ -61,7 +62,7 @@ sequenceDiagram
     C-->>K: show the exact request
     alt the user presses y
       K->>C: y
-      C->>C: run as the plain user
+      C->>C: run as the plain user, behind the wall of the decks
       C->>S: output and exit code
       S->>A: output and exit code
     else the user presses n
@@ -124,6 +125,7 @@ stateDiagram-v2
 - A key pressed in Idle or Running is thrown away. It does not answer the next request.
 - A request that arrives in Asking or Running waits in line. Requests are asked one at a time, in order.
 - Extending is the question "extend?" when the session's time is up. Only the user at the terminal can answer it.
+- `d` opens the line to add a deck, in Idle, Asking and Running. It changes no state, and a deck that is added holds from the next command on.
 - When the time is up or the maximum is reached, a running command is not killed. It may finish, but it gets no more "wait more", so it is killed at its next time limit. New requests are refused from that moment.
 - Two Ctrl+C close together lead to Ended from any state. The diagram leaves those arrows out to stay readable.
 - "The connection stays lost" means it did not come back within the reconnect window. A shorter loss changes no state.
@@ -208,7 +210,7 @@ flowchart LR
   subgraph decide["Decides and runs: the host"]
     k(["User at the terminal"])
     gate{"Gate in the cli-tool"}
-    cmd["Command, as the plain user"]
+    cmd["Command, as the plain user, behind the wall of the decks"]
   end
 
   ai -- "asks, with the session key" --> ctl
@@ -221,10 +223,10 @@ flowchart LR
 
 | If this is taken over | It can | It cannot |
 |---|---|---|
-| The AI tool | Ask for harmful commands. Read every result it asked for | Run anything without a `y` |
+| The AI tool | Ask for harmful commands. Read every result it asked for | Run anything without a `y`. Add a deck or widen one |
 | A stolen session key | Ask, until the session ends | Run anything without a `y` |
 | The login of a user | See that user's sessions and results in the dashboard. End that user's sessions | Run anything without a `y`. Sign in at all, unless the account is on the list |
-| The controller | Ask. Read every result that passes through it. Drop or change a result on its way to the AI | Run anything without a `y`. Change what the prompt shows: the host shows the request it got and runs exactly that |
+| The controller | Ask. Read every result that passes through it. Drop or change a result on its way to the AI | Run anything without a `y`. Change what the prompt shows: the host shows the request it got and runs exactly that. Add a deck or widen one |
 
 ## 6. Pairing a host to a user
 
